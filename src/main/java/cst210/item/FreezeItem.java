@@ -33,12 +33,13 @@ public class FreezeItem extends Item {
     /** A snowflake. */
     @Override
     public String getIcon() {
-        return "❄"; // Unicode "snowflake"
+        return "M12 2 L12 22 M3.3 7 L20.7 17 M3.3 17 L20.7 7"
+                + " M9.5 3.5 L12 5.5 L14.5 3.5 M9.5 20.5 L12 18.5 L14.5 20.5";
     }
 
-    /** Light blue. */
+    /** Cold blue. */
     @Override
     public String getColor() {
-        return "#3498db";
+        return "#1D6A9E";
     }
 }

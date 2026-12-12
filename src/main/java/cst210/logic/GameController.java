@@ -22,7 +22,7 @@ import java.util.List;
  */
 public class GameController {
 
-    private static final int ITEM_INTERVAL = 2;   // one new item every 2 turns a player completes
+    public static final int ITEM_INTERVAL = 2;    // one new item every 2 turns a player completes
 
     private final Board board;
     private final GameMode mode;
@@ -73,7 +73,7 @@ public class GameController {
         stonesLeft--;
         listener.onBoardChanged();
 
-        // Every stone is checked, so in Connect6 the first of two stones can already win.
+        // A new line must pass through the new stone, so only that stone is checked.
         List<Position> line = WinChecker.findWinLine(board, pos, mode.getWinLength());
         if (line.size() > 0) {
             finishGame(current, line);

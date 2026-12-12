@@ -5,8 +5,7 @@ import cst210.logic.TurnRecord;
 import cst210.model.Position;
 
 /**
- * Undo: takes back every stone the opponent placed in their last turn
- * (one stone in Gomoku, up to two in Connect6).
+ * Undo: takes back the stone the opponent placed in their last turn.
  * It cannot be used if the opponent placed nothing last turn, for example
  * because they were frozen.
  */
@@ -14,7 +13,7 @@ public class UndoItem extends Item {
 
     /** Creates an Undo item. */
     public UndoItem() {
-        super("Undo", "Take back all stones your opponent placed in their last turn.");
+        super("Undo", "Take back the stone your opponent placed in their last turn.");
     }
 
     /**
@@ -48,12 +47,12 @@ public class UndoItem extends Item {
     /** An arrow turning back. */
     @Override
     public String getIcon() {
-        return "↶"; // Unicode "anticlockwise top semicircle arrow"
+        return "M9 14 L4 9 L9 4 M4 9 L14.5 9 A5.5 5.5 0 0 1 14.5 20 L11 20";
     }
 
-    /** Purple. */
+    /** Ink black. */
     @Override
     public String getColor() {
-        return "#8e44ad";
+        return "#141414";
     }
 }

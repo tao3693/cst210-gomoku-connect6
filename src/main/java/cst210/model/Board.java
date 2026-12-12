@@ -85,7 +85,7 @@ public class Board {
         return total;
     }
 
-    /** Returns the number of lines in each direction (15 or 19). */
+    /** Returns the number of lines in each direction (15 for Gomoku). */
     public int getSize() {
         return size;
     }

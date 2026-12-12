@@ -6,8 +6,9 @@ import javafx.scene.shape.Circle;
 
 /**
  * A stone drawn on the screen. It is a Circle that knows how to colour
- * itself as a black or white stone. It is used on the board, in the side
- * panel and on the menu.
+ * itself as a black or white stone, printed flat like a stone in a
+ * newspaper game diagram. It is used on the board, in the side panel and
+ * on the menu.
  */
 public class StoneShape extends Circle {
 
@@ -23,13 +24,12 @@ public class StoneShape extends Circle {
     public void setColor(Stone color) {
         this.color = color;
         if (color == Stone.WHITE) {
-            setFill(Color.WHITE);
-            setStroke(Color.GRAY);
+            setFill(Color.web(Theme.WHITE));
         } else {
-            setFill(Color.BLACK);
-            setStroke(Color.DIMGRAY);
+            setFill(Color.web(Theme.INK));
         }
-        setStrokeWidth(1.5);
+        setStroke(Color.web(Theme.INK));             // a white stone needs an ink outline
+        setStrokeWidth(Math.max(1.2, getRadius() * 0.08));
     }
 
     /** Returns the colour this stone is showing. */

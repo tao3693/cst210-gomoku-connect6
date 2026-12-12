@@ -119,6 +119,7 @@ classDiagram
     Main ..> MenuView : creates
     Main ..> RulesView : creates
     Main ..> GameView : creates
+    Main ..> Theme : window background
     BoardListener <|.. GameView
     GameListener <|.. GameView
     GameView *-- GameController
@@ -196,11 +197,15 @@ classDiagram
     class GameMode {
         <<mode>>
     }
+    class Theme {
+        <<view>>
+    }
     Application <|-- Main
     Main ..> MenuView : creates
     Main ..> RulesView : creates
     Main ..> GameView : creates
     Main ..> GameMode : passes on
+    Main ..> Theme : window background
 ```
 
 ---

@@ -531,10 +531,10 @@ classDiagram
 ### 1.7 `view` package
 
 **Responsibility**
-- Builds every screen with JavaFX and applies the shared style (`Theme`).
-- Draws the board and stones, plays animations and effects.
+- Builds every screen with JavaFX in one shared look (`Theme` colours, fonts and icons; borders and hover states in `newsprint.css`).
+- Draws the board as a printed game diagram (numbered stones, red pen marks) and plays the effects.
 - Turns mouse clicks / Esc into calls on `GameController`; redraws when `GameListener` callbacks arrive.
-- Holds the UI-only state of aiming an item (pending item and chosen targets).
+- Holds the UI-only state of aiming an item (pending item and chosen targets) and the move record.
 
 #### 1.7.1 Screens and side panels
 
@@ -555,25 +555,27 @@ classDiagram
     class StackPane {
         <<JavaFX>>
     }
+    class Pane {
+        <<JavaFX>>
+    }
     class MenuView {
+        -int[][] DEMO_MOVES$
+        -int FIRST_LINE$
+        -int CELLS_SHOWN$
         -GameMode gomoku
-        -GameMode connect6
-        -RadioButton gomokuButton
-        -RadioButton connect6Button
         -CheckBox itemBox
-        -StoneShape[] waveStones
-        -double waveAngle
         +MenuView(Main app)
-        -createModeChoice() HBox
-        -createModeCard(RadioButton button, GameMode mode) VBox
-        -createItemChoice() VBox
-        -createWave() HBox
-        -moveWave() void
-        -selectedMode() GameMode
+        -createMasthead() VBox
+        -createBoardWindow() Pane
+        -playDemo(BoardView boardView) void
+        -createChoices(Main app) VBox
     }
     class RulesView {
+        -double COLUMN_WIDTH$
         +RulesView(Main app, Scene previous)
+        -createMasthead(Main app, Scene previous) VBox
         -section(String heading, String text) VBox
+        -heading(String text) Label
         -itemSection() VBox
     }
     class GameView {
@@ -584,10 +586,9 @@ classDiagram
         -BorderPane layout
         -InfoPanel infoPanel
         -ItemBar itemBar
-        -VBox messageBox
+        -MoveRecord moveRecord
         -GameController controller
         -BoardView boardView
-        -StackPane resultScreen
         -Item pendingItem
         -List~Position~ pendingTargets
         -Position[] lastTargets
@@ -603,60 +604,84 @@ classDiagram
         +onItemUsed(Player user, Item item) void
         +onItemReceived(Player player, Item item) void
         +onTurnSkipped(Player player) void
-        -createTopBar() BorderPane
+        -createMasthead() VBox
+        -createSideColumn() VBox
         -startNewRound() void
         -chooseTarget(Position pos) void
         -refresh() void
-        -normalHint() String
-        -showMessage(String text) void
-        -showResult(Player winner) void
     }
     class InfoPanel {
-        -Label modeLabel
-        -Label ruleLabel
+        -double ROW_HEIGHT$
         -StoneShape turnStone
         -Label turnLabel
-        -Label turnNumberLabel
-        -Label stonesLeftLabel
-        -Label hintLabel
-        -Label blackLabel
-        -Label whiteLabel
+        -Label turnNumber
+        -VBox notes
+        -Button playAgain
         -Label scoreLabel
-        +InfoPanel()
+        -Label drawsLabel
+        -Label blackStatus
+        -Label whiteStatus
+        -VBox scoreBox
+        +InfoPanel(Runnable onPlayAgain)
+        +getScoreBox() VBox
         +update(GameController game, ScoreBoard score) void
         +setHint(String text) void
-        -statusText(GameController game, Player player) String
+        +showMessage(Item item, String text) void
+        +showPlayAgain() void
+        -createScore() VBox
+        -side(Stone color, String name, Label status, Pos alignment) VBox
         -showTurnStone(Stone color) void
     }
     class ItemBar {
-        -double SLOT_SIZE$
+        -double TILE_SIZE$
         -GameView gameView
         -Label titleLabel
-        -HBox slots
+        -HBox tiles
         -Label infoLabel
-        -Label opponentLabel
+        -FlowPane opponentRow
         -Button cancelButton
         +ItemBar(GameView gameView)
         +update(GameController game, Item pending) void
         -createItemButton(GameController game, Item item, boolean selected) Button
-        -createEmptySlot() Label
+        -createEmptySlot() Pane
         -infoText(GameController game, Player player) String
-        -opponentText(Player opponent) String
+        -showOpponent(Player opponent) void
+    }
+    class MoveRecord {
+        -int COLUMNS$
+        -double ROW_HEIGHT$
+        -List~StackPane~ entries
+        -List~StoneShape~ stones
+        +MoveRecord()
+        +clear() void
+        +add(int number, Stone color, Position pos) void
+        +strike(int number) void
+        +mark(int number, Stone newColor) void
+        #layoutChildren() void
     }
     class Theme {
-        +String GOLD$
-        +String TEXT$
+        +String PAPER$
+        +String INK$
         +String GREY$
-        +String HINT$
-        +String SCREEN$
-        +String CARD$
-        +String TOAST$
-        +String OVERLAY$
-        +String RESULT_CARD$
-        -String MAIN_BUTTON$
-        -String PLAIN_BUTTON$
-        +label(String text, int size, String color, boolean bold) Label$
+        +String RULE$
+        +String FADED$
+        +String RED$
+        +String WHITE$
+        +String COLD$
+        -String STYLESHEET$
+        -String HEADLINE$
+        -String TEXT$
+        -String STRONG$
+        -String CAPTION$
+        +apply(Parent root) void$
+        +headline(double size) Font$
+        +text(double size) Font$
+        +strong(double size) Font$
+        +caption(double size) Font$
+        +label(String text, Font font, String color) Label$
         +button(String text, boolean main) Button$
+        +icon(String path, double size, String color) Pane$
+        -pick(String... names) String$
     }
     class GameListener {
         <<interface>>
@@ -670,12 +695,15 @@ classDiagram
     VBox <|-- ItemBar
     BorderPane <|-- RulesView
     StackPane <|-- GameView
+    Pane <|-- MoveRecord
     GameListener <|.. GameView
     BoardListener <|.. GameView
     GameView *-- InfoPanel
     GameView *-- ItemBar
+    GameView *-- MoveRecord
     GameView *-- BoardView
     ItemBar --> GameView : itemClicked() / cancelItem()
+    MenuView ..> BoardView : demo game
     MenuView ..> Theme
     RulesView ..> Theme
     GameView ..> Theme
@@ -708,15 +736,19 @@ classDiagram
         -int size
         -double cell
         -BoardListener listener
+        -MoveRecord record
         -StoneShape[][] stones
+        -Text[][] numbers
+        -int[][] moveOf
         -Pane stoneLayer
-        -Circle lastMoveDot
         -StoneShape ghost
         -Circle targetRing
         -EffectLayer effects
+        -int moveCount
+        -Position lastShown
         -boolean targetMode
         -Position hovered
-        +BoardView(int size, BoardListener listener)
+        +BoardView(int size, BoardListener listener, MoveRecord record)
         +sync(Board board, Position lastPlaced) void
         +setHoverMode(Stone ghostColor, boolean targetMode) void
         +getEffects() EffectLayer
@@ -724,25 +756,40 @@ classDiagram
         -addLabel(String text, double x, double y) void
         -addStone(int row, int col, Stone color) void
         -removeStone(int row, int col) void
-        -changeStone(StoneShape stone, Stone newColor) void
+        -changeStone(int row, int col, Stone newColor) void
+        -paintNumber(Text number, Stone stoneColor) void
+        -fade(Node node, double from, double to, int millis, boolean remove) void
         -handleMouseMoved(MouseEvent e) void
         -handleMouseClicked(MouseEvent e) void
         -updateHover() void
+        -samePoint(Position a, Position b) boolean
         -toPosition(double x, double y) Position
         -xOf(int col) double
         -yOf(int row) double
     }
     class EffectLayer {
+        -Interpolator EASE_OUT$
         -double cell
         -Rectangle flash
-        -List~Circle~ selectionRings
-        +EffectLayer(double cell)
+        -Node[][] strikes
+        -List~Node~ selectionMarks
+        -Node lastMoveMark
+        +EffectLayer(double cell, int size)
+        +markLastMove(Position pos) void
+        +strike(int row, int col) void
+        +clearStrike(int row, int col) void
         +burst(Position pos, String color) void
         +flash(String color) void
         +cross(Position pos) void
         +showSelection(Position pos) void
         +clearSelection() void
         +showWinLine(List~Position~ line) void
+        -penLoop(double cx, double cy, double rx, double ry, double angle, double roundness, long seed) Path
+        -penStroke(double x1, double y1, double x2, double y2) Path
+        -smoothPath(double[] xs, double[] ys) Path
+        -drawOn(Path path, int millis) void
+        -pathLength(Path path) double
+        -seedOf(Position pos) long
         -xOf(int col) double
         -yOf(int row) double
     }
@@ -752,6 +799,9 @@ classDiagram
         +setColor(Stone color) void
         +getColor() Stone
     }
+    class MoveRecord {
+        <<view>>
+    }
     class GameView {
         <<view>>
     }
@@ -760,11 +810,13 @@ classDiagram
     Circle <|-- StoneShape
     BoardView *-- EffectLayer
     BoardView *-- StoneShape : stones, ghost
+    BoardView --> MoveRecord : add / strike / mark
     BoardView --> BoardListener : reports clicks
     BoardListener <|.. GameView
 ```
 
 ---
+
 
 ## Section 2 — Class Reference (methods)
 
@@ -1029,121 +1081,154 @@ Game screen; connects clicks to `GameController` and redraws on callbacks.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `GameView(Main app, GameMode mode, boolean itemsEnabled)` | public | `app`: for screen switching; `mode`; `itemsEnabled` | — | Builds the layout, binds Esc to cancel, starts the first round |
-| `createTopBar()` | private | — | `BorderPane` | Title plus How to Play / Restart / Main Menu buttons |
-| `startNewRound()` | private | — | `void` | New `GameController` and `BoardView`, side panels rebuilt; score kept |
+| `GameView(Main app, GameMode mode, boolean itemsEnabled)` | public | `app`: for screen switching; `mode`; `itemsEnabled` | — | Builds the masthead and side column, binds Esc to cancel, starts the first round |
+| `createMasthead()` | private | — | `VBox` | Title, How to Play / Restart / Main Menu buttons, thick and thin rule |
+| `createSideColumn()` | private | — | `VBox` | Column beside the board: `InfoPanel`, `ItemBar` (Item Mode only), `MoveRecord`, score |
+| `startNewRound()` | private | — | `void` | New `GameController` and `BoardView`, empty move record; score kept |
 | `onCellClicked(Position pos)` *(BoardListener)* | public | `pos`: clicked point | `void` | Chooses an item target if aiming, otherwise places a stone; red cross if refused |
 | `onRightClick()` *(BoardListener)* | public | — | `void` | Cancels aiming |
 | `isHoverAllowed(Position pos)` *(BoardListener)* | public | `pos` | `boolean` | Preview only on empty points, or on valid targets while aiming |
-| `itemClicked(Item item)` | public | `item`: clicked item button | `void` | Uses no-target items at once; starts aiming for Bomb/Swap; clicking again cancels |
+| `itemClicked(Item item)` | public | `item`: clicked item tile | `void` | Uses no-target items at once; starts aiming for Bomb/Swap; clicking again cancels |
 | `cancelItem()` | public | — | `void` | Stops aiming; item stays in the bag |
 | `chooseTarget(Position pos)` | private | `pos` | `void` | Validates and stores a target; uses the item when all targets are chosen |
 | `onBoardChanged()` *(GameListener)* | public | — | `void` | Calls `boardView.sync()` |
-| `onTurnChanged()` *(GameListener)* | public | — | `void` | Updates hint and side panels |
-| `onGameOver(Player winner)` *(GameListener)* | public | `winner`: `null` = draw | `void` | Records score, flashes winning line, shows result after 1.1 s |
-| `onItemUsed(Player user, Item item)` *(GameListener)* | public | `user`; `item` | `void` | Plays burst/flash effect and a message |
+| `onTurnChanged()` *(GameListener)* | public | — | `void` | Updates the side column |
+| `onGameOver(Player winner)` *(GameListener)* | public | `winner`: `null` = draw | `void` | Records score, circles the winning line, shows Play Again after 0.9 s (only if Restart was not pressed) |
+| `onItemUsed(Player user, Item item)` *(GameListener)* | public | `user`; `item` | `void` | Plays burst/flash effect and a message in the side column |
 | `onItemReceived(Player player, Item item)` *(GameListener)* | public | `player`; `item` | `void` | Shows "received" message |
 | `onTurnSkipped(Player player)` *(GameListener)* | public | `player` | `void` | Blue flash and "frozen" message |
 | `refresh()` | private | — | `void` | Updates `InfoPanel`, `ItemBar` and hover mode |
-| `normalHint()` | private | — | `String` | Hint text when not aiming an item |
-| `showMessage(String text)` | private | `text` | `void` | Toast message that fades after ~2.5 s |
-| `showResult(Player winner)` | private | `winner` | `void` | Result overlay with Play Again / View Board / Main Menu |
 
 #### `BoardView` — extends `Pane`
-Draws the board, syncs stones with animation, reports mouse input.
+Draws the board as a printed game diagram, syncs stones with animation, reports mouse input.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `BoardView(int size, BoardListener listener)` | public | `size`: 15/19; `listener`: receives clicks | — | Computes cell size, draws board, creates overlays, binds mouse events |
-| `sync(Board board, Position lastPlaced)` | public | `board`: real board; `lastPlaced`: stone for the red dot (or `null`) | `void` | Animates differences: fade in new, fade out removed, blink changed colour |
-| `setHoverMode(Stone ghostColor, boolean targetMode)` | public | `ghostColor`: preview colour; `targetMode`: aiming an item | `void` | Switches between ghost stone and red target ring |
+| `BoardView(int size, BoardListener listener, MoveRecord record)` | public | `size`: 15; `listener`: receives clicks; `record`: move list to write to | — | Computes cell size, draws board, creates overlays, binds mouse events |
+| `sync(Board board, Position lastPlaced)` | public | `board`: real board; `lastPlaced`: stone for the red pen loop (or `null`) | `void` | Animates differences: fade in new, fade out removed, blink changed colour; moves the last-move loop |
+| `setHoverMode(Stone ghostColor, boolean targetMode)` | public | `ghostColor`: preview colour; `targetMode`: aiming an item | `void` | Switches between ghost stone and dashed red target ring |
 | `getEffects()` | public | — | `EffectLayer` | The effect overlay |
-| `drawBoard()` | private | — | `void` | Wood background, grid, coordinates, star points |
+| `drawBoard()` | private | — | `void` | Grid, heavy frame, coordinates, star points |
 | `addLabel(String text, double x, double y)` | private | `text`; `x`, `y`: centre in pixels | `void` | Adds one coordinate label |
-| `addStone(int row, int col, Stone color)` | private | `row`, `col`; `color` | `void` | Adds a stone with 200 ms fade-in |
-| `removeStone(int row, int col)` | private | `row`, `col` | `void` | 300 ms fade-out, then removes the node |
-| `changeStone(StoneShape stone, Stone newColor)` | private | `stone`; `newColor` | `void` | Blinks and recolours (Swap) |
+| `addStone(int row, int col, Stone color)` | private | `row`, `col`; `color` | `void` | Adds a stone with the next move number (200 ms fade-in), clears a strike there, writes the move in the record |
+| `removeStone(int row, int col)` | private | `row`, `col` | `void` | 300 ms fade-out, strikes the move in the record, leaves a red cross |
+| `changeStone(int row, int col, Stone newColor)` | private | `row`, `col`; `newColor` | `void` | Blinks and recolours stone and number (Swap); marks the move in the record |
+| `paintNumber(Text number, Stone stoneColor)` | private | `number`; `stoneColor` | `void` | White number on a black stone, black on a white stone |
+| `fade(Node node, double from, double to, int millis, boolean remove)` | private | `node`; opacities; duration; `remove`: delete afterwards | `void` | Runs one fade |
 | `handleMouseMoved(MouseEvent e)` | private | `e`: mouse event | `void` | Updates the hovered point |
 | `handleMouseClicked(MouseEvent e)` | private | `e` | `void` | Left click → `onCellClicked`; right click → `onRightClick` |
 | `updateHover()` | private | — | `void` | Shows/moves ghost or target ring if allowed |
+| `samePoint(Position a, Position b)` | private | `a`, `b` (may be `null`) | `boolean` | `true` if both are `null` or the same point |
 | `toPosition(double x, double y)` | private | `x`, `y`: pixels | `Position` | Nearest board point, or `null` if outside |
 | `xOf(int col)` / `yOf(int row)` | private | `col` / `row` | `double` | Pixel coordinate of a grid line |
 
 #### `EffectLayer` — extends `Pane`
-Transparent overlay for short visual effects.
+Transparent overlay for red pen marks and short effects. Pen marks draw themselves once.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `EffectLayer(double cell)` | public | `cell`: grid spacing | — | Creates the layer and the full-board flash rectangle |
+| `EffectLayer(double cell, int size)` | public | `cell`: grid spacing; `size`: lines per side | — | Creates the layer, the flash rectangle and the strike grid |
+| `markLastMove(Position pos)` | public | `pos`: newest stone, or `null` | `void` | Red pen loop around the newest stone (replaces the old one) |
+| `strike(int row, int col)` | public | `row`, `col` | `void` | Red cross left where a stone was removed (Bomb, Undo) |
+| `clearStrike(int row, int col)` | public | `row`, `col` | `void` | Removes that cross when a stone is placed there |
 | `burst(Position pos, String color)` | public | `pos`; `color`: hex | `void` | Expanding, fading ring (Bomb, Swap) |
 | `flash(String color)` | public | `color`: hex | `void` | Whole-board colour flash (Undo, Freeze, skip) |
 | `cross(Position pos)` | public | `pos` | `void` | Fading red X for an illegal click |
-| `showSelection(Position pos)` | public | `pos` | `void` | Orange ring on a chosen target |
-| `clearSelection()` | public | — | `void` | Removes all target rings |
-| `showWinLine(List<Position> line)` | public | `line`: winning stones | `void` | Gold line and rings, blinking forever |
+| `showSelection(Position pos)` | public | `pos` | `void` | Red pen loop on a chosen target |
+| `clearSelection()` | public | — | `void` | Removes all target loops |
+| `showWinLine(List<Position> line)` | public | `line`: winning stones | `void` | One long red pen loop around the winning line (drawn once) |
+| `penLoop(double cx, double cy, double rx, double ry, double angle, double roundness, long seed)` | private | centre; half width/height; turn; shape; wobble seed | `Path` | Hand-drawn loop that overshoots its start |
+| `penStroke(double x1, double y1, double x2, double y2)` | private | start and end | `Path` | One slightly curved pen stroke |
+| `smoothPath(double[] xs, double[] ys)` | private | point coordinates | `Path` | Smooth red curve through the points (Catmull-Rom → Bézier) |
+| `drawOn(Path path, int millis)` | private | `path`; duration | `void` | Animates the stroke drawing itself (dash offset) |
+| `pathLength(Path path)` | private | `path` | `double` | Approximate length of the path |
+| `seedOf(Position pos)` | private | `pos` | `long` | Wobble seed for a point |
 | `xOf(int col)` / `yOf(int row)` | private | `col` / `row` | `double` | Pixel coordinate (same formula as `BoardView`) |
 
 #### `InfoPanel` — extends `VBox`
-Right-side status panel.
+Top of the side column (turn plate; one ruled row with the turn number and the note area) plus the score node.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `InfoPanel()` | public | — | — | Builds labels, turn box and score box |
-| `update(GameController game, ScoreBoard score)` | public | `game`; `score` | `void` | Refreshes mode, turn, stones left, player status, score |
-| `setHint(String text)` | public | `text` | `void` | Sets the hint line |
-| `statusText(GameController game, Player player)` | private | `game`; `player` | `String` | e.g. `"White   2 item(s)   FROZEN"` |
-| `showTurnStone(Stone color)` | private | `color` | `void` | Recolours the big turn stone with a fade |
+| `InfoPanel(Runnable onPlayAgain)` | public | `onPlayAgain`: runs when Play Again is pressed | — | Builds plate, the fixed-height turn row (turn number + note area) and score |
+| `getScoreBox()` | public | — | `VBox` | Score node, placed by `GameView` at the bottom of the column |
+| `update(GameController game, ScoreBoard score)` | public | `game`; `score` | `void` | Refreshes plate (turn or winner), turn number, score and FROZEN marks |
+| `setHint(String text)` | public | `text`: target instruction, `""` to clear | `void` | Shows what to click while aiming an item |
+| `showMessage(Item item, String text)` | public | `item`: icon or `null`; `text` | `void` | Short message that fades after ~3 s (max two shown) |
+| `showPlayAgain()` | public | — | `void` | Shows the Play Again button in the note area beside the turn number |
+| `createScore()` | private | — | `VBox` | "SCORE" heading, Black side, wins, White side |
+| `side(Stone color, String name, Label status, Pos alignment)` | private | stone colour; name; status label; alignment | `VBox` | One player's side of the score |
+| `showTurnStone(Stone color)` | private | `color` | `void` | Recolours the plate's stone with a fade |
 
 #### `ItemBar` — extends `VBox`
-Current player's three item slots.
+Current player's three item tiles (Item Mode).
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `ItemBar(GameView gameView)` | public | `gameView`: receives item clicks | — | Builds title, slots, info lines, cancel button |
-| `update(GameController game, Item pending)` | public | `game`; `pending`: item being aimed or `null` | `void` | Rebuilds slots, greys out unusable items, updates info text |
-| `createItemButton(GameController game, Item item, boolean selected)` | private | `game`; `item`; `selected` | `Button` | Coloured item button |
-| `createEmptySlot()` | private | — | `Label` | Dashed empty slot |
-| `infoText(GameController game, Player player)` | private | `game`; `player` | `String` | Why items are disabled, or turns until next item |
-| `opponentText(Player opponent)` | private | `opponent` | `String` | Lists the opponent's items |
+| `ItemBar(GameView gameView)` | public | `gameView`: receives item clicks | — | Builds heading, tiles, info line, opponent row, cancel button |
+| `update(GameController game, Item pending)` | public | `game`; `pending`: item being aimed or `null` | `void` | Rebuilds tiles, fades unusable items, hides an empty info line, swaps opponent row and cancel button while aiming |
+| `createItemButton(GameController game, Item item, boolean selected)` | private | `game`; `item`; `selected` | `Button` | Tile with drawn icon and name; red when selected |
+| `createEmptySlot()` | private | — | `Pane` | Dashed empty slot |
+| `infoText(GameController game, Player player)` | private | `game`; `player` | `String` | Why items are disabled, or turns until the next item (uses `ITEM_INTERVAL`) |
+| `showOpponent(Player opponent)` | private | `opponent` | `void` | Lists the opponent's items with small icons |
+
+#### `MoveRecord` — extends `Pane`
+Move list beside the board: number, stone, point (e.g. `23 ● H8`).
+
+| Method | Access | Parameters | Output | Purpose |
+|---|---|---|---|---|
+| `MoveRecord()` | public | — | — | Creates an empty record |
+| `clear()` | public | — | `void` | Removes every move (new round) |
+| `add(int number, Stone color, Position pos)` | public | move number; colour; point | `void` | Appends a move |
+| `strike(int number)` | public | `number`: from 1 | `void` | Strikes a removed move through in red |
+| `mark(int number, Stone newColor)` | public | `number`; `newColor` | `void` | Swapped move: new colour and red outline |
+| `layoutChildren()` *(override)* | protected | — | `void` | Places the newest moves four to a row; hides older ones that do not fit |
 
 #### `MenuView` — extends `VBox`
-Main menu: mode choice, Item Mode, start.
+Main menu as a newspaper front page.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `MenuView(Main app)` | public | `app`: to start the game or open rules | — | Builds title, choices and buttons |
-| `createModeChoice()` | private | — | `HBox` | Two radio-button mode cards (one selectable) |
-| `createModeCard(RadioButton button, GameMode mode)` | private | `button`; `mode` | `VBox` | Card with radio button, win-length stones, description |
-| `createItemChoice()` | private | — | `VBox` | Item Mode check box and item list |
-| `createWave()` | private | — | `HBox` | Six stones animated by a 30 ms `Timeline` |
-| `moveWave()` | private | — | `void` | Moves each wave stone along a sine curve |
-| `selectedMode()` | private | — | `GameMode` | Mode of the selected radio button |
+| `MenuView(Main app)` | public | `app`: to start the game or open rules | — | Builds masthead, board window and choices |
+| `createMasthead()` | private | — | `VBox` | "GOMOKU" title with thick and thin rule |
+| `createBoardWindow()` | private | — | `Pane` | Framed window onto a real `BoardView` (same spacing as the game) |
+| `playDemo(BoardView boardView)` | private | `boardView` | `void` | One-off `Timeline`: nine numbered stones, then Black's five circled |
+| `createChoices(Main app)` | private | `app` | `VBox` | Item Mode check box with the four items; Start Game / How to Play / Exit lined up with the board's bottom edge |
 
 #### `RulesView` — extends `BorderPane`
-How to Play page.
+How to Play page in two columns.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `RulesView(Main app, Scene previous)` | public | `app`; `previous`: scene to return to | — | Builds scrollable rule cards and Back button |
-| `section(String heading, String text)` | private | `heading`; `text` | `VBox` | One rule card |
-| `itemSection()` | private | — | `VBox` | Card listing every item from `ItemFactory.allItems()` |
+| `RulesView(Main app, Scene previous)` | public | `app`; `previous`: scene to return to | — | Builds masthead and the two scrollable columns |
+| `createMasthead(Main app, Scene previous)` | private | `app`; `previous` | `VBox` | Page title, Back button, thick and thin rule |
+| `section(String heading, String text)` | private | `heading`; `text` | `VBox` | One section: ruled heading and text |
+| `heading(String text)` | private | `text` | `Label` | Section heading with a rule under it |
+| `itemSection()` | private | — | `VBox` | Lists every item from `ItemFactory.allItems()` with its drawn icon |
 
 #### `StoneShape` — extends `Circle`
-Stone graphic used on board, panels and menu.
+Flat stone graphic used on board, panels and menu.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
 | `StoneShape(Stone color, double radius)` | public | `color`; `radius`: pixels | — | Creates a coloured circle |
-| `setColor(Stone color)` | public | `color` | `void` | Sets fill/stroke for black or white |
+| `setColor(Stone color)` | public | `color` | `void` | Ink fill for black, paper-white fill for white, ink outline |
 | `getColor()` | public | — | `Stone` | Colour currently shown |
 
 #### `Theme`
-Shared colours/styles and static widget helpers.
+Shared colours, font choice and static helpers. Font fields hold the first installed font of each list.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `label(String text, int size, String color, boolean bold)` | public static | `text`; `size`: px; `color`: hex; `bold` | `Label` | Styled, wrapping label |
-| `button(String text, boolean main)` | public static | `text`; `main`: gold main button or outlined | `Button` | Styled button |
+| `apply(Parent root)` | public static | `root`: a screen | `void` | Adds `newsprint.css` to the screen |
+| `headline(double size)` | public static | `size`: px | `Font` | Condensed headline font (Franklin Gothic Demi Cond, or a fallback) |
+| `text(double size)` | public static | `size` | `Font` | Plain text font |
+| `strong(double size)` | public static | `size` | `Font` | Bold text font for labels and buttons |
+| `caption(double size)` | public static | `size` | `Font` | Serif font (Georgia) for hints and rules text |
+| `label(String text, Font font, String color)` | public static | `text`; `font`; `color`: hex | `Label` | Wrapping label |
+| `button(String text, boolean main)` | public static | `text`; `main`: red main button or outlined | `Button` | Styled button |
+| `icon(String path, double size, String color)` | public static | `path`: `Item.getIcon()`; `size`: px; `color`: hex | `Pane` | Draws an item icon as lines |
+| `pick(String... names)` | private static | font names in order of preference | `String` | First installed font, else the system font |
 
 #### `BoardListener` — interface
 Implemented by `GameView`.

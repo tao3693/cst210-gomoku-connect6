@@ -531,12 +531,12 @@ classDiagram
 ### 1.7 `view` 包
 
 **职责**
-- 用 JavaFX 构建所有界面，并统一使用 `Theme` 中的样式。
-- 绘制棋盘和棋子，播放动画和特效。
-- 把鼠标点击 / Esc 转为对 `GameController` 的调用；收到 `GameListener` 回调时重绘。
-- 保存"正在瞄准道具"这一只属于界面的状态（待用道具和已选目标）。
+- 用 JavaFX 搭建所有界面，统一外观（`Theme` 管颜色、字体和图标；边框和鼠标悬停效果在 `newsprint.css`）。
+- 把棋盘画成报纸上的棋谱图（棋子带手数、红笔标记），并播放各种效果。
+- 把鼠标点击 / Esc 转成对 `GameController` 的调用；收到 `GameListener` 回调时重绘。
+- 保存只属于界面的状态：正在瞄准的道具、已选目标，以及棋谱记录。
 
-#### 1.7.1 界面与侧栏
+#### 1.7.1 Screens and side panels
 
 ```mermaid
 ---
@@ -555,25 +555,27 @@ classDiagram
     class StackPane {
         <<JavaFX>>
     }
+    class Pane {
+        <<JavaFX>>
+    }
     class MenuView {
+        -int[][] DEMO_MOVES$
+        -int FIRST_LINE$
+        -int CELLS_SHOWN$
         -GameMode gomoku
-        -GameMode connect6
-        -RadioButton gomokuButton
-        -RadioButton connect6Button
         -CheckBox itemBox
-        -StoneShape[] waveStones
-        -double waveAngle
         +MenuView(Main app)
-        -createModeChoice() HBox
-        -createModeCard(RadioButton button, GameMode mode) VBox
-        -createItemChoice() VBox
-        -createWave() HBox
-        -moveWave() void
-        -selectedMode() GameMode
+        -createMasthead() VBox
+        -createBoardWindow() Pane
+        -playDemo(BoardView boardView) void
+        -createChoices(Main app) VBox
     }
     class RulesView {
+        -double COLUMN_WIDTH$
         +RulesView(Main app, Scene previous)
+        -createMasthead(Main app, Scene previous) VBox
         -section(String heading, String text) VBox
+        -heading(String text) Label
         -itemSection() VBox
     }
     class GameView {
@@ -584,10 +586,9 @@ classDiagram
         -BorderPane layout
         -InfoPanel infoPanel
         -ItemBar itemBar
-        -VBox messageBox
+        -MoveRecord moveRecord
         -GameController controller
         -BoardView boardView
-        -StackPane resultScreen
         -Item pendingItem
         -List~Position~ pendingTargets
         -Position[] lastTargets
@@ -603,60 +604,84 @@ classDiagram
         +onItemUsed(Player user, Item item) void
         +onItemReceived(Player player, Item item) void
         +onTurnSkipped(Player player) void
-        -createTopBar() BorderPane
+        -createMasthead() VBox
+        -createSideColumn() VBox
         -startNewRound() void
         -chooseTarget(Position pos) void
         -refresh() void
-        -normalHint() String
-        -showMessage(String text) void
-        -showResult(Player winner) void
     }
     class InfoPanel {
-        -Label modeLabel
-        -Label ruleLabel
+        -double ROW_HEIGHT$
         -StoneShape turnStone
         -Label turnLabel
-        -Label turnNumberLabel
-        -Label stonesLeftLabel
-        -Label hintLabel
-        -Label blackLabel
-        -Label whiteLabel
+        -Label turnNumber
+        -VBox notes
+        -Button playAgain
         -Label scoreLabel
-        +InfoPanel()
+        -Label drawsLabel
+        -Label blackStatus
+        -Label whiteStatus
+        -VBox scoreBox
+        +InfoPanel(Runnable onPlayAgain)
+        +getScoreBox() VBox
         +update(GameController game, ScoreBoard score) void
         +setHint(String text) void
-        -statusText(GameController game, Player player) String
+        +showMessage(Item item, String text) void
+        +showPlayAgain() void
+        -createScore() VBox
+        -side(Stone color, String name, Label status, Pos alignment) VBox
         -showTurnStone(Stone color) void
     }
     class ItemBar {
-        -double SLOT_SIZE$
+        -double TILE_SIZE$
         -GameView gameView
         -Label titleLabel
-        -HBox slots
+        -HBox tiles
         -Label infoLabel
-        -Label opponentLabel
+        -FlowPane opponentRow
         -Button cancelButton
         +ItemBar(GameView gameView)
         +update(GameController game, Item pending) void
         -createItemButton(GameController game, Item item, boolean selected) Button
-        -createEmptySlot() Label
+        -createEmptySlot() Pane
         -infoText(GameController game, Player player) String
-        -opponentText(Player opponent) String
+        -showOpponent(Player opponent) void
+    }
+    class MoveRecord {
+        -int COLUMNS$
+        -double ROW_HEIGHT$
+        -List~StackPane~ entries
+        -List~StoneShape~ stones
+        +MoveRecord()
+        +clear() void
+        +add(int number, Stone color, Position pos) void
+        +strike(int number) void
+        +mark(int number, Stone newColor) void
+        #layoutChildren() void
     }
     class Theme {
-        +String GOLD$
-        +String TEXT$
+        +String PAPER$
+        +String INK$
         +String GREY$
-        +String HINT$
-        +String SCREEN$
-        +String CARD$
-        +String TOAST$
-        +String OVERLAY$
-        +String RESULT_CARD$
-        -String MAIN_BUTTON$
-        -String PLAIN_BUTTON$
-        +label(String text, int size, String color, boolean bold) Label$
+        +String RULE$
+        +String FADED$
+        +String RED$
+        +String WHITE$
+        +String COLD$
+        -String STYLESHEET$
+        -String HEADLINE$
+        -String TEXT$
+        -String STRONG$
+        -String CAPTION$
+        +apply(Parent root) void$
+        +headline(double size) Font$
+        +text(double size) Font$
+        +strong(double size) Font$
+        +caption(double size) Font$
+        +label(String text, Font font, String color) Label$
         +button(String text, boolean main) Button$
+        +icon(String path, double size, String color) Pane$
+        -pick(String... names) String$
     }
     class GameListener {
         <<interface>>
@@ -670,18 +695,21 @@ classDiagram
     VBox <|-- ItemBar
     BorderPane <|-- RulesView
     StackPane <|-- GameView
+    Pane <|-- MoveRecord
     GameListener <|.. GameView
     BoardListener <|.. GameView
     GameView *-- InfoPanel
     GameView *-- ItemBar
+    GameView *-- MoveRecord
     GameView *-- BoardView
     ItemBar --> GameView : itemClicked() / cancelItem()
+    MenuView ..> BoardView : demo game
     MenuView ..> Theme
     RulesView ..> Theme
     GameView ..> Theme
 ```
 
-#### 1.7.2 棋盘绘制
+#### 1.7.2 Board drawing
 
 ```mermaid
 ---
@@ -708,15 +736,19 @@ classDiagram
         -int size
         -double cell
         -BoardListener listener
+        -MoveRecord record
         -StoneShape[][] stones
+        -Text[][] numbers
+        -int[][] moveOf
         -Pane stoneLayer
-        -Circle lastMoveDot
         -StoneShape ghost
         -Circle targetRing
         -EffectLayer effects
+        -int moveCount
+        -Position lastShown
         -boolean targetMode
         -Position hovered
-        +BoardView(int size, BoardListener listener)
+        +BoardView(int size, BoardListener listener, MoveRecord record)
         +sync(Board board, Position lastPlaced) void
         +setHoverMode(Stone ghostColor, boolean targetMode) void
         +getEffects() EffectLayer
@@ -724,25 +756,40 @@ classDiagram
         -addLabel(String text, double x, double y) void
         -addStone(int row, int col, Stone color) void
         -removeStone(int row, int col) void
-        -changeStone(StoneShape stone, Stone newColor) void
+        -changeStone(int row, int col, Stone newColor) void
+        -paintNumber(Text number, Stone stoneColor) void
+        -fade(Node node, double from, double to, int millis, boolean remove) void
         -handleMouseMoved(MouseEvent e) void
         -handleMouseClicked(MouseEvent e) void
         -updateHover() void
+        -samePoint(Position a, Position b) boolean
         -toPosition(double x, double y) Position
         -xOf(int col) double
         -yOf(int row) double
     }
     class EffectLayer {
+        -Interpolator EASE_OUT$
         -double cell
         -Rectangle flash
-        -List~Circle~ selectionRings
-        +EffectLayer(double cell)
+        -Node[][] strikes
+        -List~Node~ selectionMarks
+        -Node lastMoveMark
+        +EffectLayer(double cell, int size)
+        +markLastMove(Position pos) void
+        +strike(int row, int col) void
+        +clearStrike(int row, int col) void
         +burst(Position pos, String color) void
         +flash(String color) void
         +cross(Position pos) void
         +showSelection(Position pos) void
         +clearSelection() void
         +showWinLine(List~Position~ line) void
+        -penLoop(double cx, double cy, double rx, double ry, double angle, double roundness, long seed) Path
+        -penStroke(double x1, double y1, double x2, double y2) Path
+        -smoothPath(double[] xs, double[] ys) Path
+        -drawOn(Path path, int millis) void
+        -pathLength(Path path) double
+        -seedOf(Position pos) long
         -xOf(int col) double
         -yOf(int row) double
     }
@@ -752,6 +799,9 @@ classDiagram
         +setColor(Stone color) void
         +getColor() Stone
     }
+    class MoveRecord {
+        <<view>>
+    }
     class GameView {
         <<view>>
     }
@@ -760,11 +810,13 @@ classDiagram
     Circle <|-- StoneShape
     BoardView *-- EffectLayer
     BoardView *-- StoneShape : stones, ghost
+    BoardView --> MoveRecord : add / strike / mark
     BoardView --> BoardListener : reports clicks
     BoardListener <|.. GameView
 ```
 
 ---
+
 
 ## 第二部分 — 类说明（方法）
 
@@ -1029,121 +1081,154 @@ classDiagram
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `GameView(Main app, GameMode mode, boolean itemsEnabled)` | public | `app`：用于切换界面；`mode`；`itemsEnabled` | — | 搭建布局，绑定 Esc 取消，开始第一局 |
-| `createTopBar()` | private | — | `BorderPane` | 标题加 How to Play / Restart / Main Menu 按钮 |
-| `startNewRound()` | private | — | `void` | 新建 `GameController` 和 `BoardView`，重建侧栏；保留比分 |
-| `onCellClicked(Position pos)` *(BoardListener)* | public | `pos`：点击的坐标 | `void` | 瞄准道具时选择目标，否则落子；被拒绝时显示红叉 |
+| `GameView(Main app, GameMode mode, boolean itemsEnabled)` | public | `app`：用于切换界面；`mode`；`itemsEnabled` | — | 搭建刊头和右栏，绑定 Esc 取消，开始第一局 |
+| `createMasthead()` | private | — | `VBox` | 标题、How to Play / Restart / Main Menu 按钮、一粗一细两条横线 |
+| `createSideColumn()` | private | — | `VBox` | 棋盘右侧的栏：`InfoPanel`、`ItemBar`（仅道具模式）、`MoveRecord`、比分 |
+| `startNewRound()` | private | — | `void` | 新建 `GameController` 和 `BoardView`，清空棋谱；比分保留 |
+| `onCellClicked(Position pos)` *(BoardListener)* | public | `pos`：点击的坐标 | `void` | 瞄准道具时选目标，否则落子；不合法时显示红叉 |
 | `onRightClick()` *(BoardListener)* | public | — | `void` | 取消瞄准 |
-| `isHoverAllowed(Position pos)` *(BoardListener)* | public | `pos` | `boolean` | 只在空点上显示预览；瞄准时只在有效目标上显示 |
-| `itemClicked(Item item)` | public | `item`：被点击的道具按钮 | `void` | 无需目标的道具立即使用；Bomb/Swap 进入瞄准；再点一次取消 |
-| `cancelItem()` | public | — | `void` | 停止瞄准；道具留在包中 |
-| `chooseTarget(Position pos)` | private | `pos` | `void` | 校验并保存目标；选满后使用道具 |
+| `isHoverAllowed(Position pos)` *(BoardListener)* | public | `pos` | `boolean` | 只在空位上预览；瞄准时只在合法目标上预览 |
+| `itemClicked(Item item)` | public | `item`：被点的道具格 | `void` | 不需要目标的道具立即使用；Bomb/Swap 进入瞄准；再点一次取消 |
+| `cancelItem()` | public | — | `void` | 停止瞄准，道具留在背包里 |
+| `chooseTarget(Position pos)` | private | `pos` | `void` | 检查并记录目标；目标选齐后使用道具 |
 | `onBoardChanged()` *(GameListener)* | public | — | `void` | 调用 `boardView.sync()` |
-| `onTurnChanged()` *(GameListener)* | public | — | `void` | 更新提示和侧栏 |
-| `onGameOver(Player winner)` *(GameListener)* | public | `winner`：`null` = 平局 | `void` | 记录比分，让获胜连线闪烁，1.1 秒后显示结果 |
-| `onItemUsed(Player user, Item item)` *(GameListener)* | public | `user`；`item` | `void` | 播放扩散/闪屏特效并显示消息 |
+| `onTurnChanged()` *(GameListener)* | public | — | `void` | 刷新右栏 |
+| `onGameOver(Player winner)` *(GameListener)* | public | `winner`：`null` 表示平局 | `void` | 记分，圈出获胜连线，0.9 秒后显示 Play Again（期间按过 Restart 则不显示） |
+| `onItemUsed(Player user, Item item)` *(GameListener)* | public | `user`；`item` | `void` | 播放爆开/闪光效果，并在右栏显示消息 |
 | `onItemReceived(Player player, Item item)` *(GameListener)* | public | `player`；`item` | `void` | 显示"获得道具"消息 |
-| `onTurnSkipped(Player player)` *(GameListener)* | public | `player` | `void` | 蓝色闪屏并显示"被冻结"消息 |
-| `refresh()` | private | — | `void` | 更新 `InfoPanel`、`ItemBar` 和悬停模式 |
-| `normalHint()` | private | — | `String` | 未瞄准道具时的提示文字 |
-| `showMessage(String text)` | private | `text` | `void` | 顶部提示消息，约 2.5 秒后淡出 |
-| `showResult(Player winner)` | private | `winner` | `void` | 结果遮罩层，含 Play Again / View Board / Main Menu |
+| `onTurnSkipped(Player player)` *(GameListener)* | public | `player` | `void` | 蓝色闪光和"被冰冻"消息 |
+| `refresh()` | private | — | `void` | 刷新 `InfoPanel`、`ItemBar` 和悬停模式 |
 
 #### `BoardView` — 继承 `Pane`
-绘制棋盘，带动画地同步棋子，上报鼠标输入。
+把棋盘画成报纸棋谱图，带动画地同步棋子，上报鼠标输入。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `BoardView(int size, BoardListener listener)` | public | `size`：15/19；`listener`：接收点击 | — | 计算格距，画棋盘，创建覆盖层，绑定鼠标事件 |
-| `sync(Board board, Position lastPlaced)` | public | `board`：真实棋盘；`lastPlaced`：标红点的棋子（或 `null`） | `void` | 按差异播放动画：新子淡入，移除的淡出，变色的闪烁 |
-| `setHoverMode(Stone ghostColor, boolean targetMode)` | public | `ghostColor`：预览颜色；`targetMode`：是否在瞄准道具 | `void` | 在半透明预览棋子和红色目标圈之间切换 |
-| `getEffects()` | public | — | `EffectLayer` | 特效覆盖层 |
-| `drawBoard()` | private | — | `void` | 木纹底色、网格、坐标、星位 |
-| `addLabel(String text, double x, double y)` | private | `text`；`x`、`y`：中心像素 | `void` | 添加一个坐标标签 |
-| `addStone(int row, int col, Stone color)` | private | `row`、`col`；`color` | `void` | 添加棋子，200 ms 淡入 |
-| `removeStone(int row, int col)` | private | `row`、`col` | `void` | 300 ms 淡出后移除节点 |
-| `changeStone(StoneShape stone, Stone newColor)` | private | `stone`；`newColor` | `void` | 闪烁并改色（Swap） |
+| `BoardView(int size, BoardListener listener, MoveRecord record)` | public | `size`：15；`listener`：接收点击；`record`：要写入的棋谱 | — | 计算格距，画棋盘，建叠加层，绑定鼠标事件 |
+| `sync(Board board, Position lastPlaced)` | public | `board`：真实棋盘；`lastPlaced`：要画红笔圈的棋子（或 `null`） | `void` | 带动画地同步差异：新子淡入、被移除的淡出、变色的闪烁；移动最新一手的圈 |
+| `setHoverMode(Stone ghostColor, boolean targetMode)` | public | `ghostColor`：预览颜色；`targetMode`：是否在瞄准道具 | `void` | 在半透明预览子和红色虚线目标圈之间切换 |
+| `getEffects()` | public | — | `EffectLayer` | 效果叠加层 |
+| `drawBoard()` | private | — | `void` | 画网格、粗边框、坐标和星位 |
+| `addLabel(String text, double x, double y)` | private | `text`；`x`、`y`：中心像素坐标 | `void` | 加一个坐标标签 |
+| `addStone(int row, int col, Stone color)` | private | `row`、`col`；`color` | `void` | 加一颗带下一个手数的棋子（200 ms 淡入），清掉该点的红叉，写入棋谱 |
+| `removeStone(int row, int col)` | private | `row`、`col` | `void` | 300 ms 淡出，在棋谱里划掉这一手，留下红叉 |
+| `changeStone(int row, int col, Stone newColor)` | private | `row`、`col`；`newColor` | `void` | 闪烁并改变棋子和数字的颜色（Swap），在棋谱里标出 |
+| `paintNumber(Text number, Stone stoneColor)` | private | `number`；`stoneColor` | `void` | 黑子上用白字，白子上用黑字 |
+| `fade(Node node, double from, double to, int millis, boolean remove)` | private | `node`；透明度；时长；`remove`：结束后是否删除 | `void` | 执行一次淡入淡出 |
 | `handleMouseMoved(MouseEvent e)` | private | `e`：鼠标事件 | `void` | 更新悬停的坐标 |
 | `handleMouseClicked(MouseEvent e)` | private | `e` | `void` | 左键 → `onCellClicked`；右键 → `onRightClick` |
-| `updateHover()` | private | — | `void` | 允许时显示/移动预览棋子或目标圈 |
-| `toPosition(double x, double y)` | private | `x`、`y`：像素 | `Position` | 最近的棋盘坐标；棋盘外返回 `null` |
+| `updateHover()` | private | — | `void` | 允许时显示/移动预览子或目标圈 |
+| `samePoint(Position a, Position b)` | private | `a`、`b`（可为 `null`） | `boolean` | 都为 `null` 或是同一点时为 `true` |
+| `toPosition(double x, double y)` | private | `x`、`y`：像素 | `Position` | 最近的交叉点，在棋盘外返回 `null` |
 | `xOf(int col)` / `yOf(int row)` | private | `col` / `row` | `double` | 网格线的像素坐标 |
 
 #### `EffectLayer` — 继承 `Pane`
-用于短暂视觉特效的透明覆盖层。
+透明叠加层，画红笔标记和短暂效果。红笔标记会以"画出来"的动画出现一次。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `EffectLayer(double cell)` | public | `cell`：格距 | — | 创建覆盖层和全盘闪屏矩形 |
+| `EffectLayer(double cell, int size)` | public | `cell`：格距；`size`：每边线数 | — | 建图层、闪光矩形和红叉网格 |
+| `markLastMove(Position pos)` | public | `pos`：最新一手，或 `null` | `void` | 在最新一手外画红笔圈（替换旧的） |
+| `strike(int row, int col)` | public | `row`、`col` | `void` | 在棋子被移除的位置留下红叉（Bomb、Undo） |
+| `clearStrike(int row, int col)` | public | `row`、`col` | `void` | 该点重新落子时去掉红叉 |
 | `burst(Position pos, String color)` | public | `pos`；`color`：十六进制颜色 | `void` | 扩散并淡出的圆环（Bomb、Swap） |
-| `flash(String color)` | public | `color`：十六进制颜色 | `void` | 全盘颜色闪烁（Undo、Freeze、跳过回合） |
-| `cross(Position pos)` | public | `pos` | `void` | 非法点击时显示淡出的红叉 |
-| `showSelection(Position pos)` | public | `pos` | `void` | 在已选目标上画橙色圆环 |
-| `clearSelection()` | public | — | `void` | 移除所有目标圆环 |
-| `showWinLine(List<Position> line)` | public | `line`：获胜棋子 | `void` | 金色连线和圆环，持续闪烁 |
-| `xOf(int col)` / `yOf(int row)` | private | `col` / `row` | `double` | 像素坐标（与 `BoardView` 公式相同） |
+| `flash(String color)` | public | `color`：十六进制颜色 | `void` | 整个棋盘闪一下颜色（Undo、Freeze、跳过回合） |
+| `cross(Position pos)` | public | `pos` | `void` | 非法点击时淡出的红叉 |
+| `showSelection(Position pos)` | public | `pos` | `void` | 在已选目标外画红笔圈 |
+| `clearSelection()` | public | — | `void` | 去掉所有目标圈 |
+| `showWinLine(List<Position> line)` | public | `line`：获胜的棋子 | `void` | 用一个长红笔圈圈出获胜连线（只画一次） |
+| `penLoop(double cx, double cy, double rx, double ry, double angle, double roundness, long seed)` | private | 中心；半宽/半高；旋转角；形状；抖动种子 | `Path` | 手绘感的圈，收笔超过起点 |
+| `penStroke(double x1, double y1, double x2, double y2)` | private | 起点和终点 | `Path` | 一条略弯的笔画 |
+| `smoothPath(double[] xs, double[] ys)` | private | 各点坐标 | `Path` | 穿过各点的平滑红线（Catmull-Rom 转 Bézier） |
+| `drawOn(Path path, int millis)` | private | `path`；时长 | `void` | 线条"画出来"的动画（虚线偏移） |
+| `pathLength(Path path)` | private | `path` | `double` | 路径的近似长度 |
+| `seedOf(Position pos)` | private | `pos` | `long` | 某一点的抖动种子 |
+| `xOf(int col)` / `yOf(int row)` | private | `col` / `row` | `double` | 像素坐标（公式与 `BoardView` 相同） |
 
 #### `InfoPanel` — 继承 `VBox`
-右侧状态面板。
+右栏顶部（轮次黑底条；一行带横线的格子，左边是回合数，右边是提示区），以及比分。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `InfoPanel()` | public | — | — | 创建各标签、回合框和比分框 |
-| `update(GameController game, ScoreBoard score)` | public | `game`；`score` | `void` | 刷新模式、回合、剩余落子、玩家状态和比分 |
-| `setHint(String text)` | public | `text` | `void` | 设置提示行 |
-| `statusText(GameController game, Player player)` | private | `game`；`player` | `String` | 例如 `"White   2 item(s)   FROZEN"` |
-| `showTurnStone(Stone color)` | private | `color` | `void` | 带淡入效果地给回合大棋子换色 |
+| `InfoPanel(Runnable onPlayAgain)` | public | `onPlayAgain`：按下 Play Again 时执行 | — | 建黑底条、固定高度的回合行（回合数 + 提示区）和比分 |
+| `getScoreBox()` | public | — | `VBox` | 比分节点，由 `GameView` 放在右栏最下面 |
+| `update(GameController game, ScoreBoard score)` | public | `game`；`score` | `void` | 刷新黑底条（轮到谁或谁赢了）、回合数、比分和 FROZEN 标记 |
+| `setHint(String text)` | public | `text`：瞄准提示，`""` 表示清空 | `void` | 瞄准道具时提示该点哪里 |
+| `showMessage(Item item, String text)` | public | `item`：图标，或 `null`；`text` | `void` | 显示约 3 秒后淡出的短消息（最多两条） |
+| `showPlayAgain()` | public | — | `void` | 在回合数旁边的提示区显示 Play Again 按钮 |
+| `createScore()` | private | — | `VBox` | "SCORE"标题、黑方、胜场、白方 |
+| `side(Stone color, String name, Label status, Pos alignment)` | private | 棋子颜色；名字；状态标签；对齐方式 | `VBox` | 比分里一方的部分 |
+| `showTurnStone(Stone color)` | private | `color` | `void` | 带淡入地改变黑底条上棋子的颜色 |
 
 #### `ItemBar` — 继承 `VBox`
-当前玩家的三个道具格。
+当前玩家的三个道具格（道具模式）。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `ItemBar(GameView gameView)` | public | `gameView`：接收道具点击 | — | 创建标题、道具格、说明行、取消按钮 |
-| `update(GameController game, Item pending)` | public | `game`；`pending`：正在瞄准的道具或 `null` | `void` | 重建道具格，置灰不可用的道具，更新说明 |
-| `createItemButton(GameController game, Item item, boolean selected)` | private | `game`；`item`；`selected` | `Button` | 带颜色的道具按钮 |
-| `createEmptySlot()` | private | — | `Label` | 虚线空格 |
-| `infoText(GameController game, Player player)` | private | `game`；`player` | `String` | 道具为何不可用，或距下一个道具还有几回合 |
-| `opponentText(Player opponent)` | private | `opponent` | `String` | 列出对方的道具 |
+| `ItemBar(GameView gameView)` | public | `gameView`：接收道具点击 | — | 建标题、道具格、说明行、对手道具行和取消按钮 |
+| `update(GameController game, Item pending)` | public | `game`；`pending`：正在瞄准的道具或 `null` | `void` | 重建道具格，不能用的变淡，说明为空时不占行，瞄准时用取消按钮替换对手道具行 |
+| `createItemButton(GameController game, Item item, boolean selected)` | private | `game`；`item`；`selected` | `Button` | 带图标和名字的道具格；选中时为红色 |
+| `createEmptySlot()` | private | — | `Pane` | 虚线空格 |
+| `infoText(GameController game, Player player)` | private | `game`；`player` | `String` | 道具为什么不能用，或还要几回合得到下一个（用 `ITEM_INTERVAL`） |
+| `showOpponent(Player opponent)` | private | `opponent` | `void` | 用小图标列出对手的道具 |
+
+#### `MoveRecord` — 继承 `Pane`
+棋盘旁的棋谱：手数、棋子、坐标（例如 `23 ● H8`）。
+
+| 方法 | 访问 | 参数 | 返回 | 作用 |
+|---|---|---|---|---|
+| `MoveRecord()` | public | — | — | 创建空棋谱 |
+| `clear()` | public | — | `void` | 清空所有记录（新一局） |
+| `add(int number, Stone color, Position pos)` | public | 手数；颜色；坐标 | `void` | 追加一手 |
+| `strike(int number)` | public | `number`：从 1 开始 | `void` | 用红线划掉被移除的一手 |
+| `mark(int number, Stone newColor)` | public | `number`；`newColor` | `void` | 被 Swap 的一手：换成新颜色并加红色描边 |
+| `layoutChildren()` *(重写)* | protected | — | `void` | 每行四个排列最新的几手，放不下的旧记录隐藏 |
 
 #### `MenuView` — 继承 `VBox`
-主菜单：选择模式、道具模式、开始游戏。
+主菜单，排成报纸头版的样子。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `MenuView(Main app)` | public | `app`：用于开始游戏或打开规则页 | — | 创建标题、选项和按钮 |
-| `createModeChoice()` | private | — | `HBox` | 两张单选模式卡片（只能选一个） |
-| `createModeCard(RadioButton button, GameMode mode)` | private | `button`；`mode` | `VBox` | 含单选按钮、连子示意和规则简介的卡片 |
-| `createItemChoice()` | private | — | `VBox` | 道具模式复选框和道具列表 |
-| `createWave()` | private | — | `HBox` | 由 30 ms `Timeline` 驱动的六颗跳动棋子 |
-| `moveWave()` | private | — | `void` | 按正弦曲线移动每颗跳动棋子 |
-| `selectedMode()` | private | — | `GameMode` | 当前选中的模式 |
+| `MenuView(Main app)` | public | `app`：用于开始游戏或打开规则页 | — | 搭建刊头、棋盘窗口和右侧选项 |
+| `createMasthead()` | private | — | `VBox` | "GOMOKU"标题和一粗一细两条横线 |
+| `createBoardWindow()` | private | — | `Pane` | 带边框的窗口，里面是真实的 `BoardView`（格距与游戏相同） |
+| `playDemo(BoardView boardView)` | private | `boardView` | `void` | 只播一次的 `Timeline`：依次放九颗带手数的棋子，再圈出黑方五连 |
+| `createChoices(Main app)` | private | `app` | `VBox` | 道具模式勾选框和四个道具；Start Game / How to Play / Exit 与棋盘底边对齐 |
 
 #### `RulesView` — 继承 `BorderPane`
-How to Play 规则页。
+两栏排版的 How to Play 页面。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `RulesView(Main app, Scene previous)` | public | `app`；`previous`：要返回的场景 | — | 创建可滚动的规则卡片和 Back 按钮 |
-| `section(String heading, String text)` | private | `heading`；`text` | `VBox` | 一张规则卡片 |
-| `itemSection()` | private | — | `VBox` | 列出 `ItemFactory.allItems()` 中每个道具的卡片 |
+| `RulesView(Main app, Scene previous)` | public | `app`；`previous`：返回时回到的界面 | — | 搭建刊头和两栏可滚动的内容 |
+| `createMasthead(Main app, Scene previous)` | private | `app`；`previous` | `VBox` | 页面标题、Back 按钮、一粗一细两条横线 |
+| `section(String heading, String text)` | private | `heading`；`text` | `VBox` | 一节：带横线的标题和正文 |
+| `heading(String text)` | private | `text` | `Label` | 下面带横线的小节标题 |
+| `itemSection()` | private | — | `VBox` | 列出 `ItemFactory.allItems()` 的每个道具和它的图标 |
 
 #### `StoneShape` — 继承 `Circle`
-棋子图形，用于棋盘、侧栏和菜单。
+扁平的棋子图形，棋盘、侧栏和菜单通用。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `StoneShape(Stone color, double radius)` | public | `color`；`radius`：像素 | — | 创建带颜色的圆 |
-| `setColor(Stone color)` | public | `color` | `void` | 设置黑子或白子的填充和描边 |
+| `StoneShape(Stone color, double radius)` | public | `color`；`radius`：像素 | — | 创建有颜色的圆 |
+| `setColor(Stone color)` | public | `color` | `void` | 黑子填墨黑，白子填纸白，都有墨色描边 |
 | `getColor()` | public | — | `Stone` | 当前显示的颜色 |
 
 #### `Theme`
-公共颜色/样式和静态控件辅助方法。
+共用的颜色、字体选择和静态工具方法。字体字段保存每组字体里第一个已安装的。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `label(String text, int size, String color, boolean bold)` | public static | `text`；`size`：像素；`color`：十六进制；`bold` | `Label` | 带样式、自动换行的标签 |
-| `button(String text, boolean main)` | public static | `text`；`main`：金色主按钮或描边按钮 | `Button` | 带样式的按钮 |
+| `apply(Parent root)` | public static | `root`：一个界面 | `void` | 给界面加上 `newsprint.css` |
+| `headline(double size)` | public static | `size`：像素 | `Font` | 窄体标题字体（Franklin Gothic Demi Cond 或备选） |
+| `text(double size)` | public static | `size` | `Font` | 普通正文字体 |
+| `strong(double size)` | public static | `size` | `Font` | 标签和按钮用的粗体 |
+| `caption(double size)` | public static | `size` | `Font` | 提示和规则正文用的衬线字体（Georgia） |
+| `label(String text, Font font, String color)` | public static | `text`；`font`；`color`：十六进制颜色 | `Label` | 可换行的标签 |
+| `button(String text, boolean main)` | public static | `text`；`main`：红色主按钮或描边按钮 | `Button` | 带样式的按钮 |
+| `icon(String path, double size, String color)` | public static | `path`：`Item.getIcon()`；`size`：像素；`color`：十六进制颜色 | `Pane` | 用线条画出道具图标 |
+| `pick(String... names)` | private static | 按优先顺序排列的字体名 | `String` | 第一个已安装的字体，都没有则用系统字体 |
 
 #### `BoardListener` — 接口
 由 `GameView` 实现。

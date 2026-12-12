@@ -1,0 +1,194 @@
+/*
+ * Newsprint style sheet: grey paper, black ink and one spot red, like a
+ * newspaper game column. Colours match the constants in Theme.java.
+ * Fonts are set in Java (Theme), so this file sets no font.
+ */
+
+.root {
+    -fx-background-color: #E8E8E4;
+    -fx-focus-color: #D4231B;
+    -fx-faint-focus-color: transparent;
+    -fx-accent: #D4231B;
+}
+
+/* Buttons: outlined in ink, filled with ink on hover. */
+.news-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: #141414;
+    -fx-border-width: 2;
+    -fx-border-radius: 0;
+    -fx-text-fill: #141414;
+    -fx-padding: 7 16 7 16;
+    -fx-cursor: hand;
+}
+.news-button:hover {
+    -fx-background-color: #141414;
+    -fx-text-fill: #E8E8E4;
+}
+.news-button:focused {
+    -fx-border-color: #D4231B;
+}
+.news-button:pressed {
+    -fx-translate-y: 1;
+}
+
+/* The main button of a screen is solid ink and turns red on hover. */
+.news-button.main {
+    -fx-background-color: #141414;
+    -fx-text-fill: #E8E8E4;
+}
+.news-button.main:hover,
+.news-button.main:focused {
+    -fx-background-color: #D4231B;
+    -fx-border-color: #D4231B;
+}
+
+/* A red outline for the cancel button while an item is being aimed. */
+.news-button.alert {
+    -fx-border-color: #D4231B;
+    -fx-text-fill: #D4231B;
+}
+.news-button.alert:hover {
+    -fx-background-color: #D4231B;
+    -fx-text-fill: #E8E8E4;
+}
+
+/* Masthead: a thick rule and a thin rule under the title row. */
+.masthead {
+    -fx-border-color: transparent transparent #141414 transparent;
+    -fx-border-width: 0 0 5 0;
+    -fx-padding: 0 0 10 0;
+}
+.thin-rule {
+    -fx-background-color: #141414;
+    -fx-min-height: 1.5;
+    -fx-max-height: 1.5;
+}
+
+/* The reversed plate: the only white-on-black block on a screen. */
+.plate {
+    -fx-background-color: #141414;
+    -fx-padding: 14 20 14 18;
+}
+
+/* Fixed cells with a rule above and below. */
+.cells {
+    -fx-border-color: #141414 transparent #141414 transparent;
+    -fx-border-width: 2 0 2 0;
+}
+.cell {
+    -fx-padding: 6 0 8 0;
+}
+.cell-divider {
+    -fx-border-color: transparent transparent transparent #141414;
+    -fx-border-width: 0 0 0 1;
+    -fx-padding: 6 0 8 16;
+}
+
+/* A section heading with a rule under it. */
+.section-rule {
+    -fx-border-color: transparent transparent #141414 transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-padding: 0 0 3 0;
+}
+
+/* Item tiles. */
+.item-tile {
+    -fx-background-color: #FBFBF9;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: #141414;
+    -fx-border-width: 3;
+    -fx-border-radius: 0;
+    -fx-padding: 6;
+    -fx-cursor: hand;
+}
+.item-tile:hover,
+.item-tile:focused {
+    -fx-border-color: #D4231B;
+}
+.item-tile:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: transparent;
+    -fx-border-color: #B5B5B0;
+    -fx-border-width: 2;
+}
+.item-tile.selected {
+    -fx-background-color: #D4231B;
+    -fx-border-color: #D4231B;
+}
+.item-slot-empty {
+    -fx-border-color: #8C8C87;
+    -fx-border-style: segments(6, 5);
+    -fx-border-width: 2;
+}
+
+/* Short messages that appear under the masthead. */
+.toast {
+    -fx-background-color: #141414;
+    -fx-padding: 8 18 8 14;
+}
+
+/* Result window. */
+.overlay {
+    -fx-background-color: rgba(232, 232, 228, 0.82);
+}
+.result-card {
+    -fx-background-color: #E8E8E4;
+    -fx-border-color: #141414;
+    -fx-border-width: 4;
+    -fx-padding: 26 34 28 34;
+    -fx-effect: dropshadow(gaussian, rgba(20, 20, 20, 0.28), 24, 0, 0, 10);
+}
+
+/* Item Mode check box: a square ink box with a red tick. */
+.news-check {
+    -fx-text-fill: #141414;
+    -fx-cursor: hand;
+}
+.news-check .box {
+    -fx-background-color: #FBFBF9;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: #141414;
+    -fx-border-width: 2;
+    -fx-padding: 4;
+}
+.news-check:focused .box {
+    -fx-border-color: #D4231B;
+}
+.news-check .mark {
+    -fx-background-color: transparent;
+}
+.news-check:selected .mark {
+    -fx-background-color: #D4231B;
+}
+
+/* Rules page scrolling. */
+.scroll-pane,
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: #E8E8E4;
+}
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+.scroll-bar .thumb {
+    -fx-background-color: #8C8C87;
+    -fx-background-radius: 0;
+    -fx-background-insets: 2;
+}
+.scroll-bar .thumb:hover {
+    -fx-background-color: #141414;
+}
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+}
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}

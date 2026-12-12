@@ -74,12 +74,12 @@ public class SwapItem extends Item {
     /** Two arrows pointing opposite ways. */
     @Override
     public String getIcon() {
-        return "⇄"; // Unicode "rightwards arrow over leftwards arrow"
+        return "M8 3 L4 7 L8 11 M4 7 L20 7 M16 21 L20 17 L16 13 M20 17 L4 17";
     }
 
-    /** Orange. */
+    /** Ink black. */
     @Override
     public String getColor() {
-        return "#e67e22";
+        return "#141414";
     }
 }

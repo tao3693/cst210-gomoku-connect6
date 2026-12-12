@@ -48,15 +48,16 @@ public class BombItem extends Item {
         return "Click an opponent stone to blow it up";
     }
 
-    /** A star shape. */
+    /** A jagged blast, the shape of an explosion. */
     @Override
     public String getIcon() {
-        return "✹"; // Unicode "twelve pointed star"
+        return "M12 1.5 L13.8 7.6 L19.4 4.6 L16.4 10.2 L22.5 12 L16.4 13.8 L19.4 19.4 L13.8 16.4"
+                + " L12 22.5 L10.2 16.4 L4.6 19.4 L7.6 13.8 L1.5 12 L7.6 10.2 L4.6 4.6 L10.2 7.6 Z";
     }
 
-    /** Red. */
+    /** Spot red. */
     @Override
     public String getColor() {
-        return "#e74c3c";
+        return "#D4231B";
     }
 }

@@ -22,7 +22,7 @@ import java.util.List;
  */
 public class GameController {
 
-    private static final int ITEM_INTERVAL = 2;   // one new item every 2 turns a player completes
+    public static final int ITEM_INTERVAL = 2;    // one new item every 2 turns a player completes
 
     private final Board board;
     private final GameMode mode;

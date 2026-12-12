@@ -32,10 +32,13 @@ public abstract class Item {
      */
     public abstract boolean apply(GameController game, Position[] targets);
 
-    /** Returns the symbol drawn on the item's button. */
+    /**
+     * Returns the item's icon as SVG path data on a 24 x 24 grid.
+     * The view draws it as lines, so the item itself needs no JavaFX.
+     */
     public abstract String getIcon();
 
-    /** Returns the item's colour as a hex string such as "#e74c3c", used for its button and effects. */
+    /** Returns the item's colour as a hex string such as "#D4231B", used for its icon and effects. */
     public abstract String getColor();
 
     /**

@@ -9,8 +9,9 @@ import cst210.model.Player;
 import cst210.model.Position;
 import cst210.model.ScoreBoard;
 import cst210.model.Stone;
-import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -19,6 +20,8 @@ import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -27,8 +30,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The game screen: the board in the middle, the info panel and item bar on
- * the right, and buttons at the top.
+ * The game screen, laid out like a newspaper game column: a masthead with
+ * the buttons at the top, the board diagram on the left, and on the right
+ * the info panel, the item bar (Item Mode) and the move record.
  *
  * GameView connects the player and the GameController. As a BoardListener it
  * receives clicks from the board and calls the controller; as a GameListener
@@ -45,7 +49,8 @@ public class GameView extends StackPane implements GameListener, BoardListener {
     private final BorderPane layout = new BorderPane();
     private final InfoPanel infoPanel = new InfoPanel();
     private final ItemBar itemBar = new ItemBar(this);
-    private final VBox messageBox = new VBox(8);              // short messages at the top
+    private final MoveRecord moveRecord = new MoveRecord();
+    private final VBox messageBox = new VBox(8);              // short messages under the masthead
 
     private GameController controller;
     private BoardView boardView;
@@ -60,12 +65,16 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         this.app = app;
         this.mode = mode;
         this.itemsEnabled = itemsEnabled;
-        setStyle(Theme.SCREEN);
+        Theme.apply(this);
 
-        layout.setTop(createTopBar());
-        layout.setPadding(new Insets(16, 24, 20, 24));
+        layout.setTop(createMasthead());
+        layout.setRight(createSideColumn());
+        layout.setPadding(new Insets(14, 36, 16, 36));
+        // Messages are centred over the board, just below the masthead.
         messageBox.setAlignment(Pos.TOP_CENTER);
-        messageBox.setPadding(new Insets(70, 0, 0, 0));
+        messageBox.setPadding(new Insets(104, 0, 0, 36));
+        messageBox.setMaxWidth(36 + BoardView.PIXELS);
+        StackPane.setAlignment(messageBox, Pos.TOP_LEFT);
         messageBox.setMouseTransparent(true);                 // messages must not block clicks
         getChildren().addAll(layout, messageBox);
 
@@ -77,21 +86,54 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         startNewRound();
     }
 
-    /** Creates the top bar: the title on the left and three buttons on the right. */
-    private BorderPane createTopBar() {
-        String title = mode.getName() + (itemsEnabled ? "  -  Item Mode" : "");
+    /**
+     * Creates the masthead: the title (and "Item Mode") on the left, three
+     * buttons on the right, and a thick and a thin rule underneath.
+     */
+    private VBox createMasthead() {
+        Label title = Theme.label(mode.getName().toUpperCase(), Theme.headline(52), Theme.INK);
+        HBox name = new HBox(16, title);
+        name.setAlignment(Pos.BASELINE_LEFT);
+        if (itemsEnabled) {
+            name.getChildren().add(Theme.label("Item Mode", Theme.strong(20), Theme.GREY));
+        }
+
         Button rules = Theme.button("How to Play", false);
         Button restart = Theme.button("Restart", false);
         Button menu = Theme.button("Main Menu", false);
         rules.setOnAction(e -> app.showRules());
         restart.setOnAction(e -> startNewRound());
         menu.setOnAction(e -> app.showMenu());
+        HBox buttons = new HBox(10, rules, restart, menu);
+        buttons.setAlignment(Pos.CENTER_RIGHT);
 
-        BorderPane bar = new BorderPane();
-        bar.setLeft(Theme.label(title, 24, Theme.GOLD, true));
-        bar.setRight(new HBox(10, rules, restart, menu));
-        bar.setPadding(new Insets(0, 0, 14, 0));
-        return bar;
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox row = new HBox(name, gap, buttons);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("masthead");
+
+        Region thinRule = new Region();
+        thinRule.getStyleClass().add("thin-rule");
+        VBox masthead = new VBox(3, row, thinRule);
+        masthead.setPadding(new Insets(0, 0, 16, 0));
+        return masthead;
+    }
+
+    /** Creates the column on the right: info panel, item bar (Item Mode only) and move record. */
+    private VBox createSideColumn() {
+        VBox side = new VBox(16, infoPanel);
+        if (itemsEnabled) {
+            side.getChildren().add(itemBar);
+        }
+        Region recordRule = new Region();
+        recordRule.getStyleClass().add("thin-rule");
+        side.getChildren().addAll(recordRule, moveRecord);
+        VBox.setVgrow(moveRecord, Priority.ALWAYS);
+        side.setPrefWidth(396);
+        side.setMaxWidth(396);
+        side.setPadding(new Insets(0, 0, 0, 32));
+        return side;
     }
 
     /** Starts a new round with the same settings. The score is kept. */
@@ -100,15 +142,10 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         pendingItem = null;
         pendingTargets.clear();
 
-        boardView = new BoardView(mode.getBoardSize(), this);
+        moveRecord.clear();
+        boardView = new BoardView(mode.getBoardSize(), this, moveRecord);
         layout.setCenter(boardView);
-
-        VBox side = new VBox(14, infoPanel);
-        if (itemsEnabled) {
-            side.getChildren().add(itemBar);
-        }
-        side.setPadding(new Insets(0, 0, 0, 20));
-        layout.setRight(side);
+        BorderPane.setAlignment(boardView, Pos.TOP_LEFT);
 
         getChildren().remove(resultScreen);
         refresh();
@@ -265,21 +302,21 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         if (!item.needsTarget()) {
             boardView.getEffects().flash(item.getColor());
         }
-        showMessage(item.getIcon() + "  " + user.getName() + " used " + item.getName() + "!");
+        showMessage(item, user.getName() + " used " + item.getName() + "!");
         lastTargets = new Position[0];
     }
 
     /** Tells the players who received which item. */
     @Override
     public void onItemReceived(Player player, Item item) {
-        showMessage(player.getName() + " received " + item.getIcon() + " " + item.getName());
+        showMessage(item, player.getName() + " received " + item.getName());
     }
 
     /** Tells the players that a frozen player lost their turn. */
     @Override
     public void onTurnSkipped(Player player) {
-        boardView.getEffects().flash("#9fd8ff");
-        showMessage(player.getName() + " is frozen and skips a turn");
+        boardView.getEffects().flash(Theme.COLD);
+        showMessage(null, player.getName() + " is frozen and skips a turn");
     }
 
     // Helper methods
@@ -311,25 +348,41 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         return hint;
     }
 
-    /** Shows a message at the top of the screen that fades away after a few seconds. */
-    private void showMessage(String text) {
-        Label message = Theme.label(text, 15, Theme.TEXT, true);
-        message.setStyle(message.getStyle() + Theme.TOAST);
+    /**
+     * Shows a message under the masthead that fades away after a few seconds.
+     * item is drawn as an icon in front of the text (null for no icon).
+     */
+    private void showMessage(Item item, String text) {
+        HBox message = new HBox(10);
+        if (item != null) {
+            message.getChildren().add(Theme.icon(item.getIcon(), 22, Theme.WHITE));
+        }
+        message.getChildren().add(Theme.label(text, Theme.headline(20), Theme.WHITE));
+        message.setAlignment(Pos.CENTER_LEFT);
+        message.getStyleClass().add("toast");
+        message.setMaxWidth(Region.USE_PREF_SIZE);
         messageBox.getChildren().add(message);
 
-        FadeTransition fadeOut = new FadeTransition(Duration.millis(400), message);
-        fadeOut.setToValue(0);
+        // Slide down a little while appearing, stay, then fade out and disappear.
+        message.setOpacity(0);
+        message.setTranslateY(-8);
         Timeline life = new Timeline(
-                new KeyFrame(Duration.millis(2500), e -> fadeOut.play()),
-                new KeyFrame(Duration.millis(2900), e -> messageBox.getChildren().remove(message)));
+                new KeyFrame(Duration.millis(180),
+                        new KeyValue(message.opacityProperty(), 1, Interpolator.EASE_OUT),
+                        new KeyValue(message.translateYProperty(), 0, Interpolator.EASE_OUT)),
+                new KeyFrame(Duration.millis(2500), new KeyValue(message.opacityProperty(), 1)),
+                new KeyFrame(Duration.millis(2900), new KeyValue(message.opacityProperty(), 0)));
+        life.setOnFinished(e -> messageBox.getChildren().remove(message));
         life.play();
     }
 
-    /** Shows the result window with the winner, the score and three buttons. */
+    /** Shows the result window: the winner as a headline, the score and three buttons. */
     private void showResult(Player winner) {
         String title = (winner == null) ? "It's a draw!" : winner.getName() + " wins!";
-        Label titleLabel = Theme.label(title, 34, Theme.GOLD, true);
-        Label scoreLabel = Theme.label(scoreBoard.toString(), 14, Theme.GREY, false);
+        Label titleLabel = Theme.label(title.toUpperCase(), Theme.headline(72), Theme.INK);
+        Region rule = new Region();
+        rule.getStyleClass().add("thin-rule");
+        Label scoreLabel = Theme.label(scoreBoard.toString(), Theme.caption(18), Theme.INK);
 
         Button again = Theme.button("Play Again", true);
         Button view = Theme.button("View Board", false);
@@ -338,20 +391,25 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         view.setOnAction(e -> getChildren().remove(resultScreen));
         menu.setOnAction(e -> app.showMenu());
         HBox buttons = new HBox(12, again, view, menu);
-        buttons.setAlignment(Pos.CENTER);
+        buttons.setAlignment(Pos.CENTER_LEFT);
 
-        VBox card = new VBox(16, titleLabel, scoreLabel, buttons);
-        card.setAlignment(Pos.CENTER);
-        card.setStyle(Theme.RESULT_CARD);
-        card.setMaxSize(480, 220);
+        VBox card = new VBox(14, titleLabel, rule, scoreLabel, buttons);
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.getStyleClass().add("result-card");
+        card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        VBox.setMargin(buttons, new Insets(8, 0, 0, 0));
 
         resultScreen = new StackPane(card);
-        resultScreen.setStyle(Theme.OVERLAY);
+        resultScreen.getStyleClass().add("overlay");
         getChildren().add(resultScreen);
+        again.requestFocus();
 
-        FadeTransition fadeIn = new FadeTransition(Duration.millis(300), resultScreen);
-        fadeIn.setFromValue(0);
-        fadeIn.setToValue(1);
-        fadeIn.play();
+        // The overlay fades in while the card rises into place.
+        resultScreen.setOpacity(0);
+        card.setTranslateY(14);
+        Timeline enter = new Timeline(new KeyFrame(Duration.millis(320),
+                new KeyValue(resultScreen.opacityProperty(), 1, Interpolator.EASE_OUT),
+                new KeyValue(card.translateYProperty(), 0, Interpolator.SPLINE(0.16, 1, 0.3, 1))));
+        enter.play();
     }
 }

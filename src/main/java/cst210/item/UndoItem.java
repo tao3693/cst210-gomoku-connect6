@@ -47,12 +47,12 @@ public class UndoItem extends Item {
     /** An arrow turning back. */
     @Override
     public String getIcon() {
-        return "↶"; // Unicode "anticlockwise top semicircle arrow"
+        return "M9 14 L4 9 L9 4 M4 9 L14.5 9 A5.5 5.5 0 0 1 14.5 20 L11 20";
     }
 
-    /** Purple. */
+    /** Ink black. */
     @Override
     public String getColor() {
-        return "#8e44ad";
+        return "#141414";
     }
 }

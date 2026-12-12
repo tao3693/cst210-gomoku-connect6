@@ -156,8 +156,9 @@ classDiagram
 ### 1.2 `app` 包
 
 **职责**
-- 启动 JavaFX，持有唯一的 `Stage`（窗口）。
-- 在菜单、规则、游戏三个界面之间切换。
+- 启动 JavaFX，持有唯一的窗口和 Scene。
+- 在菜单、规则、游戏三个界面之间切换，切换时窗口大小不变。
+- 每个界面按 1180 x 820 排版，再等比缩放到窗口大小并居中（最大化和全屏时布局不变，只是变大）。
 
 ```mermaid
 ---
@@ -172,12 +173,15 @@ classDiagram
     class Main {
         +double WIDTH$
         +double HEIGHT$
-        -Stage stage
-        +start(Stage primaryStage) void
+        -StackPane host
+        -Group frame
+        -Scale scale
+        +start(Stage stage) void
         +showMenu() void
         +showRules() void
         +startGame(GameMode mode, boolean itemsEnabled) void
-        +showScene(Scene scene) void
+        +showScreen(Parent screen) void
+        -fit() void
         +main(String[] args) void$
     }
     class MenuView {
@@ -572,8 +576,8 @@ classDiagram
     }
     class RulesView {
         -double COLUMN_WIDTH$
-        +RulesView(Main app, Scene previous)
-        -createMasthead(Main app, Scene previous) VBox
+        +RulesView(Main app, Parent previous)
+        -createMasthead(Main app, Parent previous) VBox
         -section(String heading, String text) VBox
         -heading(String text) Label
         -itemSection() VBox
@@ -829,11 +833,12 @@ classDiagram
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `start(Stage primaryStage)` *(重写)* | public | `primaryStage`：JavaFX 提供的窗口 | `void` | 设置标题和最小尺寸，显示菜单，打开窗口 |
-| `showMenu()` | public | — | `void` | 把新的 `MenuView` 场景放进窗口 |
-| `showRules()` | public | — | `void` | 记住当前场景并显示 `RulesView`（Back 返回该场景） |
+| `start(Stage stage)` *(重写)* | public | `stage`：JavaFX 提供的窗口 | `void` | 创建唯一的 Scene（纸色背景，界面居中），设置标题和最小尺寸，显示菜单，打开窗口 |
+| `showMenu()` | public | — | `void` | 显示新的 `MenuView` |
+| `showRules()` | public | — | `void` | 记住当前界面并显示 `RulesView`（Back 返回该界面） |
 | `startGame(GameMode mode, boolean itemsEnabled)` | public | `mode`：所选规则；`itemsEnabled`：是否开启道具模式 | `void` | 创建并显示 `GameView`，并让它获得键盘焦点（用于 Esc） |
-| `showScene(Scene scene)` | public | `scene`：已存在的场景 | `void` | 把之前的场景放回窗口 |
+| `showScreen(Parent screen)` | public | `screen`：菜单、规则或游戏界面 | `void` | 按 1180 x 820 把界面放进窗口并缩放到合适大小（规则页的 Back 按钮也用它） |
+| `fit()` | private | — | `void` | 缩放比例取窗口宽 / 1180 和窗口高 / 820 中较小的一个；窗口大小变化时调用 |
 | `main(String[] args)` | public static | `args`：命令行参数 | `void` | 启动 JavaFX 程序 |
 
 ---
@@ -1200,8 +1205,8 @@ classDiagram
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `RulesView(Main app, Scene previous)` | public | `app`；`previous`：返回时回到的界面 | — | 搭建刊头和两栏可滚动的内容 |
-| `createMasthead(Main app, Scene previous)` | private | `app`；`previous` | `VBox` | 页面标题、Back 按钮、一粗一细两条横线 |
+| `RulesView(Main app, Parent previous)` | public | `app`；`previous`：返回时回到的界面 | — | 搭建刊头和两栏可滚动的内容 |
+| `createMasthead(Main app, Parent previous)` | private | `app`；`previous` | `VBox` | 页面标题、Back 按钮、一粗一细两条横线 |
 | `section(String heading, String text)` | private | `heading`；`text` | `VBox` | 一节：带横线的标题和正文 |
 | `heading(String text)` | private | `text` | `Label` | 下面带横线的小节标题 |
 | `itemSection()` | private | — | `VBox` | 列出 `ItemFactory.allItems()` 的每个道具和它的图标 |

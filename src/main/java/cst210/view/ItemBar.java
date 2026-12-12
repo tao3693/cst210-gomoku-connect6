@@ -62,6 +62,7 @@ public class ItemBar extends VBox {
         }
 
         infoLabel.setText(infoText(game, player));
+        infoLabel.setManaged(!infoLabel.getText().isEmpty());   // no blank line when there is nothing to say
         showOpponent(game.getOpponent());
         // While an item is being aimed, the cancel button takes the place of the opponent's items.
         boolean aiming = pending != null;

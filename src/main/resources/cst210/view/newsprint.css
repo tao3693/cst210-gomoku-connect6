@@ -88,6 +88,13 @@
     -fx-padding: 4 0 6 0;
 }
 
+/* The note area beside the turn number, behind a thin rule. */
+.note-cell {
+    -fx-border-color: transparent transparent transparent #141414;
+    -fx-border-width: 0 0 0 1;
+    -fx-padding: 0 0 0 16;
+}
+
 /* The rule between the board and the column beside it. */
 .column-rule {
     -fx-border-color: transparent transparent transparent #141414;

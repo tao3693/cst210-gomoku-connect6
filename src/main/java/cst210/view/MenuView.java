@@ -136,13 +136,13 @@ public class MenuView extends VBox {
         itemBox.setFont(Theme.strong(22));
         itemBox.getStyleClass().add("news-check");
         GridPane items = new GridPane();
-        items.setHgap(28);
-        items.setVgap(10);
+        items.setHgap(36);
+        items.setVgap(14);
         List<Item> all = ItemFactory.allItems();
         for (int i = 0; i < all.size(); i++) {
             Item item = all.get(i);
-            HBox entry = new HBox(10, Theme.icon(item.getIcon(), 28, item.getColor()),
-                    Theme.label(item.getName(), Theme.strong(17), Theme.INK));
+            HBox entry = new HBox(12, Theme.icon(item.getIcon(), 32, item.getColor()),
+                    Theme.label(item.getName(), Theme.strong(20), Theme.INK));
             entry.setAlignment(Pos.CENTER_LEFT);
             items.add(entry, i % 2, i / 2);
         }
@@ -162,7 +162,9 @@ public class MenuView extends VBox {
         exit.setOnAction(e -> System.exit(0));
         HBox buttons = new HBox(12, start, rules, exit);
 
-        VBox choices = new VBox(28, itemChoice, buttons);
+        Region push = new Region();                         // the buttons line up with the board's bottom edge
+        VBox.setVgrow(push, Priority.ALWAYS);
+        VBox choices = new VBox(itemChoice, push, buttons);
         HBox.setHgrow(choices, Priority.ALWAYS);
         return choices;
     }

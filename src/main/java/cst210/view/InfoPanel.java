@@ -32,7 +32,7 @@ import javafx.util.Duration;
  */
 public class InfoPanel extends VBox {
 
-    private static final double NOTE_HEIGHT = 58;
+    private static final double ROW_HEIGHT = 60;             // the turn row holds two message lines or Play Again
 
     private final StoneShape turnStone = new StoneShape(Stone.BLACK, 18);
     private final Label turnLabel = Theme.label("", Theme.headline(36), Theme.WHITE);
@@ -60,21 +60,27 @@ public class InfoPanel extends VBox {
         plate.getStyleClass().add("plate");
         turnLabel.setWrapText(false);
 
+        // One ruled row: the turn number on the left, the note area on the right.
         Label turnTitle = Theme.label("TURN", Theme.strong(14), Theme.GREY);
-        HBox turnRow = new HBox(12, turnTitle, turnNumber);
-        turnRow.setAlignment(Pos.BASELINE_LEFT);
-        turnRow.getStyleClass().add("cells");
-
-        notes.setMinHeight(NOTE_HEIGHT);
-        notes.setPrefHeight(NOTE_HEIGHT);
-        notes.setMaxHeight(NOTE_HEIGHT);
+        HBox turnCell = new HBox(10, turnTitle, turnNumber);
+        turnCell.setAlignment(Pos.BASELINE_LEFT);
+        turnCell.setMinWidth(104);
+        turnCell.setPrefWidth(104);
         notes.setAlignment(Pos.CENTER_LEFT);
+        notes.getStyleClass().add("note-cell");
+        HBox.setHgrow(notes, Priority.ALWAYS);
+        HBox turnRow = new HBox(turnCell, notes);
+        turnRow.setAlignment(Pos.CENTER_LEFT);
+        turnRow.getStyleClass().add("cells");
+        turnRow.setMinHeight(ROW_HEIGHT);
+        turnRow.setPrefHeight(ROW_HEIGHT);
+        turnRow.setMaxHeight(ROW_HEIGHT);
         playAgain.setStyle("-fx-padding: 10 26 10 26;");    // larger than the style sheet's buttons
         playAgain.setFont(Theme.strong(18));
         playAgain.setOnAction(e -> onPlayAgain.run());
 
         scoreBox = createScore();
-        getChildren().addAll(plate, turnRow, notes);
+        getChildren().addAll(plate, turnRow);
     }
 
     /** Returns the score node, which GameView puts at the bottom of the column. */
@@ -109,7 +115,7 @@ public class InfoPanel extends VBox {
     public void setHint(String text) {
         notes.getChildren().clear();
         if (!text.isEmpty()) {
-            notes.getChildren().add(Theme.label(text, Theme.caption(18), Theme.INK));
+            notes.getChildren().add(Theme.label(text, Theme.caption(17), Theme.INK));
         }
     }
 
@@ -125,9 +131,9 @@ public class InfoPanel extends VBox {
         }
         HBox message = new HBox(8);
         if (item != null) {
-            message.getChildren().add(Theme.icon(item.getIcon(), 20, item.getColor()));
+            message.getChildren().add(Theme.icon(item.getIcon(), 18, item.getColor()));
         }
-        message.getChildren().add(Theme.label(text, Theme.strong(17), Theme.INK));
+        message.getChildren().add(Theme.label(text, Theme.strong(16), Theme.INK));
         message.setAlignment(Pos.CENTER_LEFT);
         notes.getChildren().add(message);
 
@@ -140,7 +146,7 @@ public class InfoPanel extends VBox {
         life.play();
     }
 
-    /** Shows the Play Again button in the note area, used when the round is over. */
+    /** Shows the Play Again button in the note area beside the turn number, used when the round is over. */
     public void showPlayAgain() {
         notes.getChildren().setAll(playAgain);
         playAgain.requestFocus();

@@ -1,0 +1,21 @@
+# Summary
+
+## Project
+CST210 Group 13 JavaFX assignment: two-player Gomoku (15×15, 5 in a row) and Connect6 (19×19, 6 in a row) with an optional Item Mode (Bomb, Undo, Freeze, Swap). JDK 21 + Maven, run with `mvn javafx:run`.
+
+## Architecture
+```
+src/main/java/cst210/
+  app/    Main — entry point, window and screen switching
+  model/  Stone, Position, Board, Player, ScoreBoard — game data
+  mode/   GameMode (abstract), GomokuMode, Connect6Mode — rule sets
+  item/   Item (abstract), BombItem, UndoItem, FreezeItem, SwapItem, ItemFactory — power-ups
+  logic/  GameController, WinChecker, TurnRecord, GameListener — turn flow and win check
+  view/   MenuView, RulesView, GameView, BoardView, EffectLayer, InfoPanel, ItemBar,
+          StoneShape, Theme, BoardListener — JavaFX screens and drawing
+```
+- `model`/`mode`/`item`/`logic` contain no JavaFX; `view` talks to the core through `GameController` and the `GameListener` / `BoardListener` callbacks.
+- Full UML and per-method reference: `docs/UML_and_Class_Reference.md`.
+
+## Update log
+- 2026-12-12: Added `docs/UML_and_Class_Reference.md` (Section 1: overall/package UML diagrams in Mermaid with responsibilities; Section 2: per-class method tables with parameters and outputs). Added this Summary.md.

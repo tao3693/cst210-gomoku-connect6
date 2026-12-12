@@ -8,7 +8,7 @@ import cst210.model.Player;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.Scene;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -30,7 +30,7 @@ public class RulesView extends BorderPane {
     private static final double COLUMN_WIDTH = 530;
 
     /** Builds the page. previous is the screen to return to. */
-    public RulesView(Main app, Scene previous) {
+    public RulesView(Main app, Parent previous) {
         Theme.apply(this);
         setPadding(new Insets(14, 36, 0, 36));
         setTop(createMasthead(app, previous));
@@ -73,9 +73,9 @@ public class RulesView extends BorderPane {
     }
 
     /** Creates the masthead: the page title, the Back button, and a thick and a thin rule. */
-    private VBox createMasthead(Main app, Scene previous) {
+    private VBox createMasthead(Main app, Parent previous) {
         Button back = Theme.button("Back", true);
-        back.setOnAction(e -> app.showScene(previous));
+        back.setOnAction(e -> app.showScreen(previous));
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
         HBox row = new HBox(Theme.label("How to Play", Theme.headline(52), Theme.INK), gap, back);

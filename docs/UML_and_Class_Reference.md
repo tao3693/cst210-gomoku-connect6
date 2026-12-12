@@ -119,6 +119,7 @@ classDiagram
     Main ..> MenuView : creates
     Main ..> RulesView : creates
     Main ..> GameView : creates
+    Main ..> Theme : window background
     BoardListener <|.. GameView
     GameListener <|.. GameView
     GameView *-- GameController
@@ -156,8 +157,9 @@ classDiagram
 ### 1.2 `app` package
 
 **Responsibility**
-- Starts JavaFX and holds the single `Stage` (window).
-- Switches between the menu, rules and game screens.
+- Starts JavaFX and holds the single window and Scene.
+- Switches between the menu, rules and game screens, keeping the window size.
+- Lays each screen out at 1180 x 820 and scales it to fit the window, centred (maximised and full screen show the same layout, larger).
 
 ```mermaid
 ---
@@ -172,12 +174,15 @@ classDiagram
     class Main {
         +double WIDTH$
         +double HEIGHT$
-        -Stage stage
-        +start(Stage primaryStage) void
+        -StackPane host
+        -Group frame
+        -Scale scale
+        +start(Stage stage) void
         +showMenu() void
         +showRules() void
         +startGame(GameMode mode, boolean itemsEnabled) void
-        +showScene(Scene scene) void
+        +showScreen(Parent screen) void
+        -fit() void
         +main(String[] args) void$
     }
     class MenuView {
@@ -192,11 +197,15 @@ classDiagram
     class GameMode {
         <<mode>>
     }
+    class Theme {
+        <<view>>
+    }
     Application <|-- Main
     Main ..> MenuView : creates
     Main ..> RulesView : creates
     Main ..> GameView : creates
     Main ..> GameMode : passes on
+    Main ..> Theme : window background
 ```
 
 ---
@@ -572,8 +581,8 @@ classDiagram
     }
     class RulesView {
         -double COLUMN_WIDTH$
-        +RulesView(Main app, Scene previous)
-        -createMasthead(Main app, Scene previous) VBox
+        +RulesView(Main app, Parent previous)
+        -createMasthead(Main app, Parent previous) VBox
         -section(String heading, String text) VBox
         -heading(String text) Label
         -itemSection() VBox
@@ -829,11 +838,12 @@ Entry point; owns the window and swaps screens.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `start(Stage primaryStage)` *(override)* | public | `primaryStage`: window given by JavaFX | `void` | Sets title and minimum size, shows the menu, opens the window |
-| `showMenu()` | public | — | `void` | Puts a new `MenuView` scene in the window |
-| `showRules()` | public | — | `void` | Remembers the current scene and shows `RulesView` (Back returns to it) |
+| `start(Stage stage)` *(override)* | public | `stage`: window given by JavaFX | `void` | Creates the one Scene (paper background, screen centred), sets title and minimum size, shows the menu, opens the window |
+| `showMenu()` | public | — | `void` | Shows a new `MenuView` |
+| `showRules()` | public | — | `void` | Remembers the current screen and shows `RulesView` (Back returns to it) |
 | `startGame(GameMode mode, boolean itemsEnabled)` | public | `mode`: chosen rule set; `itemsEnabled`: Item Mode on/off | `void` | Creates a `GameView`, shows it, gives it keyboard focus (for Esc) |
-| `showScene(Scene scene)` | public | `scene`: an existing scene | `void` | Puts a previously shown scene back in the window |
+| `showScreen(Parent screen)` | public | `screen`: a menu, rules or game screen | `void` | Puts the screen in the window at 1180 x 820 and scales it to fit (also used by the rules page's Back button) |
+| `fit()` | private | — | `void` | Scale factor = the smaller of window width / 1180 and window height / 820; runs when the window is resized |
 | `main(String[] args)` | public static | `args`: command-line arguments | `void` | Launches the JavaFX application |
 
 ---
@@ -1200,8 +1210,8 @@ How to Play page in two columns.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `RulesView(Main app, Scene previous)` | public | `app`; `previous`: scene to return to | — | Builds masthead and the two scrollable columns |
-| `createMasthead(Main app, Scene previous)` | private | `app`; `previous` | `VBox` | Page title, Back button, thick and thin rule |
+| `RulesView(Main app, Parent previous)` | public | `app`; `previous`: screen to return to | — | Builds masthead and the two scrollable columns |
+| `createMasthead(Main app, Parent previous)` | private | `app`; `previous` | `VBox` | Page title, Back button, thick and thin rule |
 | `section(String heading, String text)` | private | `heading`; `text` | `VBox` | One section: ruled heading and text |
 | `heading(String text)` | private | `text` | `Label` | Section heading with a rule under it |
 | `itemSection()` | private | — | `VBox` | Lists every item from `ItemFactory.allItems()` with its drawn icon |

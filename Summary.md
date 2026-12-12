@@ -15,7 +15,8 @@ src/main/java/cst210/
           StoneShape, Theme, BoardListener — JavaFX screens and drawing
 ```
 - `model`/`mode`/`item`/`logic` contain no JavaFX; `view` talks to the core through `GameController` and the `GameListener` / `BoardListener` callbacks.
-- Full UML and per-method reference: `docs/UML_and_Class_Reference.md`.
+- Full UML and per-method reference: `docs/UML_and_Class_Reference.md` (Chinese: `docs/UML_and_Class_Reference_zh.md`); PNG diagrams in `docs/uml/`.
 
 ## Update log
 - 2026-12-12: Added `docs/UML_and_Class_Reference.md` (Section 1: overall/package UML diagrams in Mermaid with responsibilities; Section 2: per-class method tables with parameters and outputs). Added this Summary.md.
+- 2026-12-12: Exported the 9 UML diagrams as PNG (2x, white background) to `docs/uml/01–09_*.png`. Added Chinese version `docs/UML_and_Class_Reference_zh.md` (same diagrams). English doc now links both.

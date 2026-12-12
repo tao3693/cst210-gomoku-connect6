@@ -1,6 +1,7 @@
 # Gomoku & Connect6 — UML and Class Reference
 
 Maps to report sections **3.1 UML Class Diagram** and **3.2 Description of Classes, Attributes and Methods**.
+Chinese version: `UML_and_Class_Reference_zh.md`; PNG exports: `docs/uml/` (01–09, in diagram order).
 
 **Notation**
 

@@ -1,4 +1,4 @@
-# 五子棋 & 六子棋 — UML 与类说明
+# 五子棋 — UML 与类说明
 
 对应报告 **3.1 UML Class Diagram** 和 **3.2 Description of Classes, Attributes and Methods**。
 英文版：`UML_and_Class_Reference.md`；PNG 导出图：`docs/uml/`（01–09，与本文图的顺序一致）。
@@ -26,12 +26,12 @@
 flowchart LR
     subgraph FX["JavaFX layer"]
         app["app<br/>Main"]
-        view["view<br/>MenuView · RulesView · GameView<br/>BoardView · EffectLayer · InfoPanel<br/>ItemBar · StoneShape · Theme<br/>«interface» BoardListener"]
+        view["view<br/>MenuView · RulesView · GameView<br/>BoardView · EffectLayer · InfoPanel<br/>ItemBar · MoveRecord · StoneShape · Theme<br/>«interface» BoardListener"]
     end
     subgraph CORE["Game core (no JavaFX)"]
         logic["logic<br/>GameController · WinChecker<br/>TurnRecord · «interface» GameListener"]
         item["item<br/>Item · BombItem · UndoItem<br/>FreezeItem · SwapItem · ItemFactory"]
-        mode["mode<br/>GameMode · GomokuMode · Connect6Mode"]
+        mode["mode<br/>GameMode · GomokuMode"]
         model["model<br/>Board · Player · Position<br/>ScoreBoard · «enum» Stone"]
     end
     app --> view
@@ -52,10 +52,10 @@ flowchart LR
 |---|---|
 | `app` | 程序入口；持有窗口并切换界面 |
 | `model` | 纯数据：棋盘、棋子、坐标、玩家、比分 |
-| `mode` | 五子棋与六子棋之间不同的规则 |
+| `mode` | 规则数值：名称、棋盘大小、获胜连子数、每回合落子数（新增模式只需新增子类） |
 | `item` | 道具模式的道具，以及创建道具的工厂 |
 | `logic` | 回合流程、道具使用、胜负/平局判定、通知界面 |
-| `view` | 所有 JavaFX 界面、绘制、动画和鼠标/键盘输入 |
+| `view` | 所有 JavaFX 界面、绘制、动画和鼠标/键盘输入；样式表 `newsprint.css` |
 
 #### 1.1.2 整体类图
 
@@ -80,6 +80,7 @@ classDiagram
         class ItemBar
         class BoardView
         class EffectLayer
+        class MoveRecord
         class StoneShape
         class Theme
         class BoardListener
@@ -93,7 +94,6 @@ classDiagram
     namespace mode {
         class GameMode
         class GomokuMode
-        class Connect6Mode
     }
     namespace item {
         class Item
@@ -125,11 +125,13 @@ classDiagram
     GameView *-- BoardView
     GameView *-- InfoPanel
     GameView *-- ItemBar
+    GameView *-- MoveRecord
     GameView *-- ScoreBoard
     ItemBar --> GameView
     BoardView *-- EffectLayer
     BoardView *-- StoneShape
     BoardView --> BoardListener
+    BoardView --> MoveRecord : writes moves
     GameController --> GameListener
     GameController *-- Board
     GameController *-- "2" Player
@@ -138,7 +140,6 @@ classDiagram
     GameController ..> WinChecker
     GameController ..> ItemFactory
     GameMode <|-- GomokuMode
-    GameMode <|-- Connect6Mode
     Item <|-- BombItem
     Item <|-- UndoItem
     Item <|-- FreezeItem
@@ -147,6 +148,7 @@ classDiagram
     Item ..> GameController : uses
     Player o-- Item
     MenuView ..> GameMode
+    MenuView ..> BoardView : demo game
 ```
 
 ---
@@ -289,8 +291,8 @@ classDiagram
 ### 1.4 `mode` 包
 
 **职责**
-- 定义两种玩法的不同之处：名称、棋盘大小、获胜连子数、每回合落子数。
-- `GameController` 只依赖 `GameMode`，因此任一模式都可直接替换（多态）。
+- 定义游戏的规则数值：名称、棋盘大小、获胜连子数、每回合落子数。
+- `GameController` 只依赖 `GameMode`，所以新增一种模式只需写一个新子类（多态）。
 
 ```mermaid
 ---
@@ -317,15 +319,8 @@ classDiagram
         +stonesForTurn(int turnNumber) int
         +getDescription() String
     }
-    class Connect6Mode {
-        +Connect6Mode()
-        +stonesForTurn(int turnNumber) int
-        +getDescription() String
-    }
     GameMode <|-- GomokuMode
-    GameMode <|-- Connect6Mode
     note for GomokuMode "15 x 15, 1 stone per turn, 5 in a row"
-    note for Connect6Mode "19 x 19, first turn 1 stone then 2, 6 in a row"
 ```
 
 ---
@@ -435,7 +430,7 @@ config:
 classDiagram
     direction LR
     class GameController {
-        -int ITEM_INTERVAL$
+        +int ITEM_INTERVAL$
         -Board board
         -GameMode mode
         -Player black
@@ -811,7 +806,7 @@ classDiagram
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `Board(int size)` | public | `size`：每边线数（15 或 19） | — | 创建空的 `size × size` 棋盘 |
+| `Board(int size)` | public | `size`：每边线数（15） | — | 创建空的 `size × size` 棋盘 |
 | `place(Position pos, Stone stone)` | public | `pos`：坐标；`stone`：要放的颜色 | `void` | 设置该点并更新棋子计数；棋盘外的点忽略 |
 | `remove(Position pos)` | public | `pos`：坐标 | `void` | 清空该点（调用 `place` 放 `EMPTY`） |
 | `get(int row, int col)` | public | `row`、`col` | `Stone` | 该点的棋子；棋盘外返回 `EMPTY` |
@@ -864,7 +859,7 @@ classDiagram
 | `GameMode(String name, int boardSize, int winLength)` | protected | `name`；`boardSize`：每边线数；`winLength`：获胜连子数 | — | 保存公共数值（由子类调用） |
 | `stonesForTurn(int turnNumber)` *(抽象)* | public | `turnNumber`：1 = 黑方第一回合 | `int` | 本回合需要落几颗子 |
 | `getDescription()` *(抽象)* | public | — | `String` | 一行规则简介 |
-| `getName()` | public | — | `String` | `"Gomoku"` 或 `"Connect6"` |
+| `getName()` | public | — | `String` | `"Gomoku"` |
 | `getBoardSize()` | public | — | `int` | 每边线数 |
 | `getWinLength()` | public | — | `int` | 获胜所需连子数 |
 | `toString()` *(重写)* | public | — | `String` | 模式名 |
@@ -876,14 +871,6 @@ classDiagram
 | `GomokuMode()` | public | — | — | 调用 `super("Gomoku", 15, 5)` |
 | `stonesForTurn(int turnNumber)` *(重写)* | public | `turnNumber` | `int` | 始终为 `1` |
 | `getDescription()` *(重写)* | public | — | `String` | 五子棋规则简介 |
-
-#### `Connect6Mode` — 继承 `GameMode`
-
-| 方法 | 访问 | 参数 | 返回 | 作用 |
-|---|---|---|---|---|
-| `Connect6Mode()` | public | — | — | 调用 `super("Connect6", 19, 6)` |
-| `stonesForTurn(int turnNumber)` *(重写)* | public | `turnNumber` | `int` | 第 1 回合为 `1`，之后为 `2` |
-| `getDescription()` *(重写)* | public | — | `String` | 六子棋规则简介 |
 
 ---
 
@@ -897,8 +884,8 @@ classDiagram
 | `Item(String name, String description)` | protected | `name`；`description`：一句话效果说明 | — | 保存名称和说明（由子类调用） |
 | `canUse(GameController game)` *(抽象)* | public | `game`：当前对局 | `boolean` | 道具此刻能产生效果时为 `true` |
 | `apply(GameController game, Position[] targets)` *(抽象)* | public | `game`；`targets`：点击的坐标（不需要目标时为空数组） | `boolean` | 执行效果；没有任何改变时返回 `false` |
-| `getIcon()` *(抽象)* | public | — | `String` | 按钮上的 Unicode 图标 |
-| `getColor()` *(抽象)* | public | — | `String` | 按钮和特效用的十六进制颜色 |
+| `getIcon()` *(抽象)* | public | — | `String` | 图标的 SVG 路径数据（24 × 24 网格），由界面画成线条（`Theme.icon`） |
+| `getColor()` *(抽象)* | public | — | `String` | 图标和特效用的十六进制颜色 |
 | `getTargetCount()` | public | — | `int` | 需要点击棋盘的次数；默认 `0` |
 | `needsTarget()` | public | — | `boolean` | 即 `getTargetCount() > 0` |
 | `isValidTarget(GameController game, int step, Position pos)` | public | `game`；`step`：0 = 第一次点击，1 = 第二次；`pos`：点击的坐标 | `boolean` | 校验一次点击；默认 `false` |
@@ -918,19 +905,19 @@ classDiagram
 | `getTargetCount()` *(重写)* | public | — | `int` | `1` |
 | `isValidTarget(GameController game, int step, Position pos)` *(重写)* | public | `game`；`step`；`pos` | `boolean` | `pos` 上是对方棋子时为 `true` |
 | `getTargetHint(int step)` *(重写)* | public | `step` | `String` | "Click an opponent stone…" |
-| `getIcon()` *(重写)* | public | — | `String` | `"✹"` |
-| `getColor()` *(重写)* | public | — | `String` | `"#e74c3c"`（红） |
+| `getIcon()` *(重写)* | public | — | `String` | 锯齿爆炸星形的路径 |
+| `getColor()` *(重写)* | public | — | `String` | `"#D4231B"`（专色红） |
 
 #### `UndoItem` — 继承 `Item`
-撤回对方上一回合放下的所有棋子（无需目标）。
+撤回对方上一回合放下的那颗棋子（无需目标）。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
 | `UndoItem()` | public | — | — | 设置名称和说明 |
 | `canUse(GameController game)` *(重写)* | public | `game` | `boolean` | 上一回合没有被跳过，且其中至少一颗棋子仍以原颜色留在棋盘上时为 `true` |
 | `apply(GameController game, Position[] targets)` *(重写)* | public | `game`；`targets`：空数组 | `boolean` | 调用 `game.undoLastTurn()` |
-| `getIcon()` *(重写)* | public | — | `String` | `"↶"` |
-| `getColor()` *(重写)* | public | — | `String` | `"#8e44ad"`（紫） |
+| `getIcon()` *(重写)* | public | — | `String` | 回转箭头的路径 |
+| `getColor()` *(重写)* | public | — | `String` | `"#141414"`（墨黑） |
 
 #### `FreezeItem` — 继承 `Item`
 对方跳过下一回合（无需目标）。
@@ -940,8 +927,8 @@ classDiagram
 | `FreezeItem()` | public | — | — | 设置名称和说明 |
 | `canUse(GameController game)` *(重写)* | public | `game` | `boolean` | 对方尚未被冻结时为 `true` |
 | `apply(GameController game, Position[] targets)` *(重写)* | public | `game`；`targets`：空数组 | `boolean` | 把对方设为冻结 |
-| `getIcon()` *(重写)* | public | — | `String` | `"❄"` |
-| `getColor()` *(重写)* | public | — | `String` | `"#3498db"`（蓝） |
+| `getIcon()` *(重写)* | public | — | `String` | 雪花的路径 |
+| `getColor()` *(重写)* | public | — | `String` | `"#1D6A9E"`（冷蓝） |
 
 #### `SwapItem` — 继承 `Item`
 己方一颗棋子与对方一颗棋子互换（2 个目标）。
@@ -954,8 +941,8 @@ classDiagram
 | `getTargetCount()` *(重写)* | public | — | `int` | `2` |
 | `isValidTarget(GameController game, int step, Position pos)` *(重写)* | public | `game`；`step`：0 = 己方棋子，1 = 对方棋子；`pos` | `boolean` | 按步骤检查所点棋子的颜色 |
 | `getTargetHint(int step)` *(重写)* | public | `step` | `String` | 第一次或第二次点击的提示 |
-| `getIcon()` *(重写)* | public | — | `String` | `"⇄"` |
-| `getColor()` *(重写)* | public | — | `String` | `"#e67e22"`（橙） |
+| `getIcon()` *(重写)* | public | — | `String` | 两个反向箭头的路径 |
+| `getColor()` *(重写)* | public | — | `String` | `"#141414"`（墨黑） |
 
 #### `ItemFactory`
 静态工厂；只有这里会创建道具。
@@ -970,7 +957,7 @@ classDiagram
 ### 2.5 `logic` 包
 
 #### `GameController`
-管理一局游戏；不使用 JavaFX。
+管理一局游戏；不使用 JavaFX。常量 `ITEM_INTERVAL = 2`（public static）：两次发道具之间要完成的回合数；`ItemBar`、`MenuView`、`RulesView` 也读取它。
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
@@ -997,7 +984,7 @@ classDiagram
 | `getWinLine()` | public | — | `List<Position>` | 获胜连线的副本（无胜者时为空） |
 | `endTurn()` | private | — | `void` | 计入回合数、按需发道具、存入历史、换人；下一位被冻结则直接跳过 |
 | `startNextTurn()` | private | — | `void` | 切换玩家并重置本回合计数 |
-| `giveItemIfDue(Player player)` | private | `player`：刚结束回合的玩家 | `void` | 每完成 2 个回合，在包未满时随机发一个道具 |
+| `giveItemIfDue(Player player)` | private | `player`：刚结束回合的玩家 | `void` | 每完成 `ITEM_INTERVAL` 个回合，在包未满时随机发一个道具 |
 | `checkWinAfterItem(Position[] changed)` | private | `changed`：道具改动过的坐标 | `void` | 检查这些坐标是否形成连线；先检查使用道具的一方 |
 | `finishGame(Player theWinner, List<Position> line)` | private | `theWinner`：胜者，平局为 `null`；`line`：获胜棋子 | `void` | 设置结束状态并调用 `onGameOver` |
 
@@ -1029,7 +1016,7 @@ classDiagram
 
 | 方法 | 访问 | 参数 | 返回 | 作用 |
 |---|---|---|---|---|
-| `isWin(Board board, Position pos, int winLength)` | public static | `board`；`pos`：要检查的棋子；`winLength`：5 或 6 | `boolean` | 有获胜连线经过 `pos` 时为 `true`（目前没有被调用） |
+| `isWin(Board board, Position pos, int winLength)` | public static | `board`；`pos`：要检查的棋子；`winLength`：五子棋为 5 | `boolean` | 有获胜连线经过 `pos` 时为 `true`（目前没有被调用） |
 | `findWinLine(Board board, Position pos, int winLength)` | public static | 同上 | `List<Position>` | 按顺序返回获胜连线上的棋子，没有则为空列表 |
 | `collectLine(Board board, Position pos, int rowStep, int colStep, Stone color)` | private static | `rowStep`、`colStep`：方向；`color`：棋子颜色 | `List<Position>` | 先往回走到连续同色棋子的起点，再向前收集整段 |
 

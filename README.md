@@ -30,7 +30,7 @@ folder. Right-click the project > Run As > Maven build... > Goals: `javafx:run`.
 - 15 x 15 board, 1 stone per turn, 5 or more in a row wins.
 - On the menu, tick **Item Mode** if you want items, and press **Start Game**.
 - Black moves first. Click an empty point to place a stone. A faded stone shows
-  where it will go, and a red dot marks the newest stone.
+  where it will go, and a red circle marks the newest stone.
 - A line can go across, down or diagonally. If the board fills up and nobody has
   a line, the round is a draw.
 - **Restart** starts a new round. The score is kept until you go back to the menu.
@@ -65,7 +65,8 @@ src/main/java/cst210/
   item/   Item (abstract), BombItem, UndoItem, FreezeItem, SwapItem, ItemFactory
   logic/  GameController, WinChecker, TurnRecord, GameListener (interface)
   view/   MenuView, RulesView, GameView, BoardView, EffectLayer, InfoPanel,
-          ItemBar, StoneShape, Theme, BoardListener (interface)
+          ItemBar, MoveRecord, StoneShape, Theme, BoardListener (interface)
+src/main/resources/cst210/view/newsprint.css    style sheet for the screens
 ```
 
 The `model`, `mode`, `item` and `logic` packages hold the game rules and do not

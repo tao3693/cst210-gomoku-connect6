@@ -1,4 +1,4 @@
-# Gomoku & Connect6 — UML and Class Reference
+# Gomoku — UML and Class Reference
 
 Maps to report sections **3.1 UML Class Diagram** and **3.2 Description of Classes, Attributes and Methods**.
 Chinese version: `UML_and_Class_Reference_zh.md`; PNG exports: `docs/uml/` (01–09, in diagram order).
@@ -26,12 +26,12 @@ Chinese version: `UML_and_Class_Reference_zh.md`; PNG exports: `docs/uml/` (01�
 flowchart LR
     subgraph FX["JavaFX layer"]
         app["app<br/>Main"]
-        view["view<br/>MenuView · RulesView · GameView<br/>BoardView · EffectLayer · InfoPanel<br/>ItemBar · StoneShape · Theme<br/>«interface» BoardListener"]
+        view["view<br/>MenuView · RulesView · GameView<br/>BoardView · EffectLayer · InfoPanel<br/>ItemBar · MoveRecord · StoneShape · Theme<br/>«interface» BoardListener"]
     end
     subgraph CORE["Game core (no JavaFX)"]
         logic["logic<br/>GameController · WinChecker<br/>TurnRecord · «interface» GameListener"]
         item["item<br/>Item · BombItem · UndoItem<br/>FreezeItem · SwapItem · ItemFactory"]
-        mode["mode<br/>GameMode · GomokuMode · Connect6Mode"]
+        mode["mode<br/>GameMode · GomokuMode"]
         model["model<br/>Board · Player · Position<br/>ScoreBoard · «enum» Stone"]
     end
     app --> view
@@ -52,10 +52,10 @@ flowchart LR
 |---|---|
 | `app` | Program entry point; owns the window and switches screens |
 | `model` | Plain game data: board, stones, positions, players, score |
-| `mode` | Rule sets that differ between Gomoku and Connect6 |
+| `mode` | The rule set: name, board size, win length, stones per turn (a new mode is a new subclass) |
 | `item` | Power-ups for Item Mode and the factory that creates them |
 | `logic` | Turn flow, item use, win/draw detection, notifying the UI |
-| `view` | All JavaFX screens, drawing, animation and mouse/keyboard input |
+| `view` | All JavaFX screens, drawing, animation and mouse/keyboard input; style sheet `newsprint.css` |
 
 #### 1.1.2 Overall class diagram
 
@@ -80,6 +80,7 @@ classDiagram
         class ItemBar
         class BoardView
         class EffectLayer
+        class MoveRecord
         class StoneShape
         class Theme
         class BoardListener
@@ -93,7 +94,6 @@ classDiagram
     namespace mode {
         class GameMode
         class GomokuMode
-        class Connect6Mode
     }
     namespace item {
         class Item
@@ -125,11 +125,13 @@ classDiagram
     GameView *-- BoardView
     GameView *-- InfoPanel
     GameView *-- ItemBar
+    GameView *-- MoveRecord
     GameView *-- ScoreBoard
     ItemBar --> GameView
     BoardView *-- EffectLayer
     BoardView *-- StoneShape
     BoardView --> BoardListener
+    BoardView --> MoveRecord : writes moves
     GameController --> GameListener
     GameController *-- Board
     GameController *-- "2" Player
@@ -138,7 +140,6 @@ classDiagram
     GameController ..> WinChecker
     GameController ..> ItemFactory
     GameMode <|-- GomokuMode
-    GameMode <|-- Connect6Mode
     Item <|-- BombItem
     Item <|-- UndoItem
     Item <|-- FreezeItem
@@ -147,6 +148,7 @@ classDiagram
     Item ..> GameController : uses
     Player o-- Item
     MenuView ..> GameMode
+    MenuView ..> BoardView : demo game
 ```
 
 ---
@@ -289,8 +291,8 @@ classDiagram
 ### 1.4 `mode` package
 
 **Responsibility**
-- Defines what differs between the two games: name, board size, win length, stones per turn.
-- `GameController` only depends on `GameMode`, so either mode can be plugged in (polymorphism).
+- Defines the rule values of the game: name, board size, win length, stones per turn.
+- `GameController` only depends on `GameMode`, so a new mode only needs a new subclass (polymorphism).
 
 ```mermaid
 ---
@@ -317,15 +319,8 @@ classDiagram
         +stonesForTurn(int turnNumber) int
         +getDescription() String
     }
-    class Connect6Mode {
-        +Connect6Mode()
-        +stonesForTurn(int turnNumber) int
-        +getDescription() String
-    }
     GameMode <|-- GomokuMode
-    GameMode <|-- Connect6Mode
     note for GomokuMode "15 x 15, 1 stone per turn, 5 in a row"
-    note for Connect6Mode "19 x 19, first turn 1 stone then 2, 6 in a row"
 ```
 
 ---
@@ -435,7 +430,7 @@ config:
 classDiagram
     direction LR
     class GameController {
-        -int ITEM_INTERVAL$
+        +int ITEM_INTERVAL$
         -Board board
         -GameMode mode
         -Player black
@@ -811,7 +806,7 @@ Immutable board point (row, column).
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `Board(int size)` | public | `size`: lines per side (15 or 19) | — | Creates an empty `size × size` board |
+| `Board(int size)` | public | `size`: lines per side (15) | — | Creates an empty `size × size` board |
 | `place(Position pos, Stone stone)` | public | `pos`: point; `stone`: colour to put | `void` | Sets the point and updates the stone count; ignores points outside the board |
 | `remove(Position pos)` | public | `pos`: point | `void` | Clears the point (calls `place` with `EMPTY`) |
 | `get(int row, int col)` | public | `row`, `col` | `Stone` | Stone at the point; `EMPTY` if outside |
@@ -864,7 +859,7 @@ Common rule values plus the abstract per-mode rules.
 | `GameMode(String name, int boardSize, int winLength)` | protected | `name`; `boardSize`: lines per side; `winLength`: stones in a row to win | — | Stores the common values (called by subclasses) |
 | `stonesForTurn(int turnNumber)` *(abstract)* | public | `turnNumber`: 1 = Black's first turn | `int` | Stones the player must place this turn |
 | `getDescription()` *(abstract)* | public | — | `String` | One-line rule summary |
-| `getName()` | public | — | `String` | `"Gomoku"` or `"Connect6"` |
+| `getName()` | public | — | `String` | `"Gomoku"` |
 | `getBoardSize()` | public | — | `int` | Lines per side |
 | `getWinLength()` | public | — | `int` | Stones in a row needed to win |
 | `toString()` *(override)* | public | — | `String` | Mode name |
@@ -876,14 +871,6 @@ Common rule values plus the abstract per-mode rules.
 | `GomokuMode()` | public | — | — | Calls `super("Gomoku", 15, 5)` |
 | `stonesForTurn(int turnNumber)` *(override)* | public | `turnNumber` | `int` | Always `1` |
 | `getDescription()` *(override)* | public | — | `String` | Gomoku rule summary |
-
-#### `Connect6Mode` — extends `GameMode`
-
-| Method | Access | Parameters | Output | Purpose |
-|---|---|---|---|---|
-| `Connect6Mode()` | public | — | — | Calls `super("Connect6", 19, 6)` |
-| `stonesForTurn(int turnNumber)` *(override)* | public | `turnNumber` | `int` | `1` on turn 1, otherwise `2` |
-| `getDescription()` *(override)* | public | — | `String` | Connect6 rule summary |
 
 ---
 
@@ -897,8 +884,8 @@ Base class of all power-ups.
 | `Item(String name, String description)` | protected | `name`; `description`: one-sentence effect | — | Stores name and description (called by subclasses) |
 | `canUse(GameController game)` *(abstract)* | public | `game`: current round | `boolean` | `true` if the item would have an effect now |
 | `apply(GameController game, Position[] targets)` *(abstract)* | public | `game`; `targets`: clicked points (empty if none needed) | `boolean` | Performs the effect; `false` if nothing changed |
-| `getIcon()` *(abstract)* | public | — | `String` | Unicode symbol for the button |
-| `getColor()` *(abstract)* | public | — | `String` | Hex colour for button and effects |
+| `getIcon()` *(abstract)* | public | — | `String` | Icon as SVG path data on a 24 × 24 grid; the view draws it as lines (`Theme.icon`) |
+| `getColor()` *(abstract)* | public | — | `String` | Hex colour for the icon and effects |
 | `getTargetCount()` | public | — | `int` | Board clicks needed; default `0` |
 | `needsTarget()` | public | — | `boolean` | `getTargetCount() > 0` |
 | `isValidTarget(GameController game, int step, Position pos)` | public | `game`; `step`: 0 = first click, 1 = second; `pos`: clicked point | `boolean` | Validates one click; default `false` |
@@ -918,19 +905,19 @@ Removes one opponent stone (1 target).
 | `getTargetCount()` *(override)* | public | — | `int` | `1` |
 | `isValidTarget(GameController game, int step, Position pos)` *(override)* | public | `game`; `step`; `pos` | `boolean` | `true` if `pos` holds an opponent stone |
 | `getTargetHint(int step)` *(override)* | public | `step` | `String` | "Click an opponent stone…" |
-| `getIcon()` *(override)* | public | — | `String` | `"✹"` |
-| `getColor()` *(override)* | public | — | `String` | `"#e74c3c"` (red) |
+| `getIcon()` *(override)* | public | — | `String` | Path of a jagged blast star |
+| `getColor()` *(override)* | public | — | `String` | `"#D4231B"` (spot red) |
 
 #### `UndoItem` — extends `Item`
-Takes back all stones from the opponent's last turn (no target).
+Takes back the stone the opponent placed in their last turn (no target).
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
 | `UndoItem()` | public | — | — | Sets name/description |
 | `canUse(GameController game)` *(override)* | public | `game` | `boolean` | `true` if the last turn was not skipped and at least one of its stones is still on the board in its owner's colour |
 | `apply(GameController game, Position[] targets)` *(override)* | public | `game`; `targets`: empty | `boolean` | Calls `game.undoLastTurn()` |
-| `getIcon()` *(override)* | public | — | `String` | `"↶"` |
-| `getColor()` *(override)* | public | — | `String` | `"#8e44ad"` (purple) |
+| `getIcon()` *(override)* | public | — | `String` | Path of an arrow turning back |
+| `getColor()` *(override)* | public | — | `String` | `"#141414"` (ink black) |
 
 #### `FreezeItem` — extends `Item`
 Opponent skips their next turn (no target).
@@ -940,8 +927,8 @@ Opponent skips their next turn (no target).
 | `FreezeItem()` | public | — | — | Sets name/description |
 | `canUse(GameController game)` *(override)* | public | `game` | `boolean` | `true` if the opponent is not already frozen |
 | `apply(GameController game, Position[] targets)` *(override)* | public | `game`; `targets`: empty | `boolean` | Sets the opponent's frozen flag |
-| `getIcon()` *(override)* | public | — | `String` | `"❄"` |
-| `getColor()` *(override)* | public | — | `String` | `"#3498db"` (blue) |
+| `getIcon()` *(override)* | public | — | `String` | Path of a snowflake |
+| `getColor()` *(override)* | public | — | `String` | `"#1D6A9E"` (cold blue) |
 
 #### `SwapItem` — extends `Item`
 Swaps one own stone with one opponent stone (2 targets).
@@ -954,8 +941,8 @@ Swaps one own stone with one opponent stone (2 targets).
 | `getTargetCount()` *(override)* | public | — | `int` | `2` |
 | `isValidTarget(GameController game, int step, Position pos)` *(override)* | public | `game`; `step`: 0 = own stone, 1 = opponent stone; `pos` | `boolean` | Checks the clicked stone's colour for that step |
 | `getTargetHint(int step)` *(override)* | public | `step` | `String` | Hint for the first or second click |
-| `getIcon()` *(override)* | public | — | `String` | `"⇄"` |
-| `getColor()` *(override)* | public | — | `String` | `"#e67e22"` (orange) |
+| `getIcon()` *(override)* | public | — | `String` | Path of two arrows pointing opposite ways |
+| `getColor()` *(override)* | public | — | `String` | `"#141414"` (ink black) |
 
 #### `ItemFactory`
 Static factory; the only place items are created.
@@ -970,7 +957,7 @@ Static factory; the only place items are created.
 ### 2.5 `logic` package
 
 #### `GameController`
-Runs one round; no JavaFX.
+Runs one round; no JavaFX. Constant `ITEM_INTERVAL = 2` (public static): completed turns between two items; also read by `ItemBar`, `MenuView` and `RulesView`.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
@@ -997,7 +984,7 @@ Runs one round; no JavaFX.
 | `getWinLine()` | public | — | `List<Position>` | Copy of the winning line (empty if none) |
 | `endTurn()` | private | — | `void` | Counts the turn, gives an item if due, saves history, passes the turn; skips the next player if frozen |
 | `startNextTurn()` | private | — | `void` | Switches player and resets per-turn counters |
-| `giveItemIfDue(Player player)` | private | `player`: player who just finished | `void` | Every 2nd completed turn gives a random item if the bag has space |
+| `giveItemIfDue(Player player)` | private | `player`: player who just finished | `void` | Every `ITEM_INTERVAL` completed turns gives a random item if the bag has space |
 | `checkWinAfterItem(Position[] changed)` | private | `changed`: points the item changed | `void` | Checks those points for a line; item user is checked first |
 | `finishGame(Player theWinner, List<Position> line)` | private | `theWinner`: winner or `null` for draw; `line`: winning stones | `void` | Sets game-over state and calls `onGameOver` |
 
@@ -1029,7 +1016,7 @@ Static utility; only checks lines through the given stone.
 
 | Method | Access | Parameters | Output | Purpose |
 |---|---|---|---|---|
-| `isWin(Board board, Position pos, int winLength)` | public static | `board`; `pos`: stone to check; `winLength`: 5 or 6 | `boolean` | `true` if a winning line passes through `pos` (currently not called) |
+| `isWin(Board board, Position pos, int winLength)` | public static | `board`; `pos`: stone to check; `winLength`: 5 for Gomoku | `boolean` | `true` if a winning line passes through `pos` (currently not called) |
 | `findWinLine(Board board, Position pos, int winLength)` | public static | same as above | `List<Position>` | Stones of the winning line in order, or empty list |
 | `collectLine(Board board, Position pos, int rowStep, int colStep, Stone color)` | private static | `rowStep`, `colStep`: direction; `color`: stone colour | `List<Position>` | Walks back to the start of the run, then forward collecting same-coloured stones |
 

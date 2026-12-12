@@ -9,9 +9,7 @@ import cst210.model.Player;
 import cst210.model.Position;
 import cst210.model.ScoreBoard;
 import cst210.model.Stone;
-import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -47,14 +45,12 @@ public class GameView extends StackPane implements GameListener, BoardListener {
     private final ScoreBoard scoreBoard = new ScoreBoard();   // kept when "Play Again" is pressed
 
     private final BorderPane layout = new BorderPane();
-    private final InfoPanel infoPanel = new InfoPanel();
+    private final InfoPanel infoPanel = new InfoPanel(() -> startNewRound());
     private final ItemBar itemBar = new ItemBar(this);
     private final MoveRecord moveRecord = new MoveRecord();
-    private final VBox messageBox = new VBox(8);              // short messages under the masthead
 
     private GameController controller;
     private BoardView boardView;
-    private StackPane resultScreen;                           // shown when a round ends
 
     private Item pendingItem;                                 // item waiting for target clicks
     private final List<Position> pendingTargets = new ArrayList<>();
@@ -70,13 +66,7 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         layout.setTop(createMasthead());
         layout.setRight(createSideColumn());
         layout.setPadding(new Insets(14, 36, 16, 36));
-        // Messages are centred over the board, just below the masthead.
-        messageBox.setAlignment(Pos.TOP_CENTER);
-        messageBox.setPadding(new Insets(104, 0, 0, 36));
-        messageBox.setMaxWidth(36 + BoardView.PIXELS);
-        StackPane.setAlignment(messageBox, Pos.TOP_LEFT);
-        messageBox.setMouseTransparent(true);                 // messages must not block clicks
-        getChildren().addAll(layout, messageBox);
+        getChildren().add(layout);
 
         setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ESCAPE) {
@@ -87,16 +77,11 @@ public class GameView extends StackPane implements GameListener, BoardListener {
     }
 
     /**
-     * Creates the masthead: the title (and "Item Mode") on the left, three
-     * buttons on the right, and a thick and a thin rule underneath.
+     * Creates the masthead: the title on the left, three buttons on the
+     * right, and a thick and a thin rule underneath.
      */
     private VBox createMasthead() {
         Label title = Theme.label(mode.getName().toUpperCase(), Theme.headline(52), Theme.INK);
-        HBox name = new HBox(16, title);
-        name.setAlignment(Pos.BASELINE_LEFT);
-        if (itemsEnabled) {
-            name.getChildren().add(Theme.label("Item Mode", Theme.strong(20), Theme.GREY));
-        }
 
         Button rules = Theme.button("How to Play", false);
         Button restart = Theme.button("Restart", false);
@@ -109,7 +94,7 @@ public class GameView extends StackPane implements GameListener, BoardListener {
 
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
-        HBox row = new HBox(name, gap, buttons);
+        HBox row = new HBox(title, gap, buttons);
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().add("masthead");
 
@@ -120,7 +105,10 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         return masthead;
     }
 
-    /** Creates the column on the right: info panel, item bar (Item Mode only) and move record. */
+    /**
+     * Creates the column on the right, separated from the board by a rule:
+     * info panel, item bar (Item Mode only), move record and score.
+     */
     private VBox createSideColumn() {
         VBox side = new VBox(16, infoPanel);
         if (itemsEnabled) {
@@ -128,11 +116,12 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         }
         Region recordRule = new Region();
         recordRule.getStyleClass().add("thin-rule");
-        side.getChildren().addAll(recordRule, moveRecord);
+        side.getChildren().addAll(recordRule, moveRecord, infoPanel.getScoreBox());
         VBox.setVgrow(moveRecord, Priority.ALWAYS);
-        side.setPrefWidth(396);
-        side.setMaxWidth(396);
-        side.setPadding(new Insets(0, 0, 0, 32));
+        side.setPrefWidth(400);
+        side.setMaxWidth(400);
+        side.getStyleClass().add("column-rule");
+        BorderPane.setMargin(side, new Insets(0, 0, 0, 12));
         return side;
     }
 
@@ -147,9 +136,8 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         layout.setCenter(boardView);
         BorderPane.setAlignment(boardView, Pos.TOP_LEFT);
 
-        getChildren().remove(resultScreen);
         refresh();
-        infoPanel.setHint("Black moves first. Click the board to place a stone.");
+        infoPanel.setHint("");
     }
 
     // BoardListener methods (called by BoardView)
@@ -220,7 +208,7 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         pendingItem = null;
         pendingTargets.clear();
         boardView.getEffects().clearSelection();
-        infoPanel.setHint("Item cancelled. Place a stone or choose another item.");
+        infoPanel.setHint("");
         refresh();
     }
 
@@ -259,16 +247,13 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         boardView.sync(controller.getBoard(), controller.getLastPlaced());
     }
 
-    /** Updates the side panel, item bar and hint. */
+    /** Updates the side panel and the item bar. */
     @Override
     public void onTurnChanged() {
-        if (!controller.isGameOver() && pendingItem == null) {
-            infoPanel.setHint(normalHint());
-        }
         refresh();
     }
 
-    /** Records the score, makes the winning line flash and shows the result after a short pause. */
+    /** Records the score, circles the winning line and shows Play Again after a short pause. */
     @Override
     public void onGameOver(Player winner) {
         Stone winnerColor = (winner == null) ? Stone.EMPTY : winner.getColor();
@@ -276,18 +261,14 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         pendingItem = null;
         boardView.sync(controller.getBoard(), controller.getLastPlaced());
         boardView.getEffects().showWinLine(controller.getWinLine());
-        if (winner == null) {
-            infoPanel.setHint("The board is full and nobody made a line.");
-        } else {
-            infoPanel.setHint(winner.getName() + " made " + controller.getWinLine().size() + " in a row!");
-        }
+        infoPanel.setHint("");
         refresh();
 
         // Only show the result if Restart was not pressed during the pause.
         GameController finished = controller;
-        Timeline pause = new Timeline(new KeyFrame(Duration.millis(1100), e -> {
+        Timeline pause = new Timeline(new KeyFrame(Duration.millis(900), e -> {
             if (controller == finished) {
-                showResult(winner);
+                infoPanel.showPlayAgain();
             }
         }));
         pause.play();
@@ -302,21 +283,21 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         if (!item.needsTarget()) {
             boardView.getEffects().flash(item.getColor());
         }
-        showMessage(item, user.getName() + " used " + item.getName() + "!");
+        infoPanel.showMessage(item, user.getName() + " used " + item.getName() + "!");
         lastTargets = new Position[0];
     }
 
     /** Tells the players who received which item. */
     @Override
     public void onItemReceived(Player player, Item item) {
-        showMessage(item, player.getName() + " received " + item.getName());
+        infoPanel.showMessage(item, player.getName() + " received " + item.getName());
     }
 
     /** Tells the players that a frozen player lost their turn. */
     @Override
     public void onTurnSkipped(Player player) {
         boardView.getEffects().flash(Theme.COLD);
-        showMessage(null, player.getName() + " is frozen and skips a turn");
+        infoPanel.showMessage(null, player.getName() + " is frozen and skips a turn");
     }
 
     // Helper methods
@@ -327,89 +308,5 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         itemBar.update(controller, pendingItem);
         Stone ghostColor = controller.getCurrentPlayer().getColor();
         boardView.setHoverMode(ghostColor, pendingItem != null);
-    }
-
-    /** Returns the hint shown when the player is not aiming an item. */
-    private String normalHint() {
-        Player player = controller.getCurrentPlayer();
-        String stones = controller.getStonesLeft() == 1 ? "a stone" : controller.getStonesLeft() + " stones";
-        if (controller.getStonesPlaced() > 0) {
-            return player.getName() + ": place your next stone.";
-        }
-        if (controller.isItemUsedThisTurn()) {
-            return "Item used. " + player.getName() + ": now place " + stones + ".";
-        }
-        String hint = player.getName() + ": click the board to place " + stones + ".";
-        for (Item item : player.getItems()) {
-            if (controller.canUseItem(item)) {
-                return hint + " You may use an item first.";
-            }
-        }
-        return hint;
-    }
-
-    /**
-     * Shows a message under the masthead that fades away after a few seconds.
-     * item is drawn as an icon in front of the text (null for no icon).
-     */
-    private void showMessage(Item item, String text) {
-        HBox message = new HBox(10);
-        if (item != null) {
-            message.getChildren().add(Theme.icon(item.getIcon(), 22, Theme.WHITE));
-        }
-        message.getChildren().add(Theme.label(text, Theme.headline(20), Theme.WHITE));
-        message.setAlignment(Pos.CENTER_LEFT);
-        message.getStyleClass().add("toast");
-        message.setMaxWidth(Region.USE_PREF_SIZE);
-        messageBox.getChildren().add(message);
-
-        // Slide down a little while appearing, stay, then fade out and disappear.
-        message.setOpacity(0);
-        message.setTranslateY(-8);
-        Timeline life = new Timeline(
-                new KeyFrame(Duration.millis(180),
-                        new KeyValue(message.opacityProperty(), 1, Interpolator.EASE_OUT),
-                        new KeyValue(message.translateYProperty(), 0, Interpolator.EASE_OUT)),
-                new KeyFrame(Duration.millis(2500), new KeyValue(message.opacityProperty(), 1)),
-                new KeyFrame(Duration.millis(2900), new KeyValue(message.opacityProperty(), 0)));
-        life.setOnFinished(e -> messageBox.getChildren().remove(message));
-        life.play();
-    }
-
-    /** Shows the result window: the winner as a headline, the score and three buttons. */
-    private void showResult(Player winner) {
-        String title = (winner == null) ? "It's a draw!" : winner.getName() + " wins!";
-        Label titleLabel = Theme.label(title.toUpperCase(), Theme.headline(72), Theme.INK);
-        Region rule = new Region();
-        rule.getStyleClass().add("thin-rule");
-        Label scoreLabel = Theme.label(scoreBoard.toString(), Theme.caption(18), Theme.INK);
-
-        Button again = Theme.button("Play Again", true);
-        Button view = Theme.button("View Board", false);
-        Button menu = Theme.button("Main Menu", false);
-        again.setOnAction(e -> startNewRound());
-        view.setOnAction(e -> getChildren().remove(resultScreen));
-        menu.setOnAction(e -> app.showMenu());
-        HBox buttons = new HBox(12, again, view, menu);
-        buttons.setAlignment(Pos.CENTER_LEFT);
-
-        VBox card = new VBox(14, titleLabel, rule, scoreLabel, buttons);
-        card.setAlignment(Pos.CENTER_LEFT);
-        card.getStyleClass().add("result-card");
-        card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        VBox.setMargin(buttons, new Insets(8, 0, 0, 0));
-
-        resultScreen = new StackPane(card);
-        resultScreen.getStyleClass().add("overlay");
-        getChildren().add(resultScreen);
-        again.requestFocus();
-
-        // The overlay fades in while the card rises into place.
-        resultScreen.setOpacity(0);
-        card.setTranslateY(14);
-        Timeline enter = new Timeline(new KeyFrame(Duration.millis(320),
-                new KeyValue(resultScreen.opacityProperty(), 1, Interpolator.EASE_OUT),
-                new KeyValue(card.translateYProperty(), 0, Interpolator.SPLINE(0.16, 1, 0.3, 1))));
-        enter.play();
     }
 }

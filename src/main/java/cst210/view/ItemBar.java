@@ -105,7 +105,7 @@ public class ItemBar extends VBox {
     /** Explains when the next item arrives, or why the items are faded. */
     private String infoText(GameController game, Player player) {
         if (game.isGameOver()) {
-            return "Game over.";
+            return "";
         }
         if (game.getStonesPlaced() > 0) {
             return "Items can only be used before placing a stone.";

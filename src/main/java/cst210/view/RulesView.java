@@ -27,7 +27,7 @@ import javafx.scene.layout.VBox;
  */
 public class RulesView extends BorderPane {
 
-    private static final double COLUMN_WIDTH = 500;
+    private static final double COLUMN_WIDTH = 530;
 
     /** Builds the page. previous is the screen to return to. */
     public RulesView(Main app, Scene previous) {
@@ -47,7 +47,7 @@ public class RulesView extends BorderPane {
                         + "- 5 or more in a row wins"),
                 section("Controls",
                         "- Left-click an empty point to place a stone. A faded stone shows where it will go.\n"
-                        + "- The red dot marks the newest stone.\n"
+                        + "- The red circle marks the newest stone.\n"
                         + "- Restart starts a new round. The score is kept until you go back to the menu.\n"
                         + "- When aiming an item: left-click the target. Right-click or press Esc to cancel."));
         VBox right = new VBox(26, itemSection(),
@@ -108,9 +108,6 @@ public class RulesView extends BorderPane {
         VBox section = new VBox(12, heading("Items (Item Mode)"));
         for (Item item : ItemFactory.allItems()) {
             String text = item.getDescription();
-            if (item.needsTarget()) {
-                text += "  (" + item.getTargetHint(0) + ")";
-            }
             Label name = Theme.label(item.getName(), Theme.strong(17), Theme.INK);
             Label description = Theme.label(text, Theme.caption(16), Theme.INK);
             VBox words = new VBox(1, name, description);

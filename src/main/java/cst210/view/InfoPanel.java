@@ -1,41 +1,52 @@
 package cst210.view;
 
+import cst210.item.Item;
 import cst210.logic.GameController;
 import cst210.model.Player;
 import cst210.model.ScoreBoard;
 import cst210.model.Stone;
 import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 /**
- * The top of the column beside the board. A black plate names the player
- * to move; under it two fixed cells show the turn number and the stones
- * left to place, then a hint for the player and the score with each
- * player's status. GameView calls update() whenever the game changes.
+ * The parts of the column beside the board that report the game.
+ *
+ * The top part (this VBox) has a black plate naming the player to move,
+ * the turn number, and a note area: while an item is being aimed it shows
+ * what to click, otherwise it shows short messages (item used, item
+ * received, turn skipped), and when the round is over it shows the Play
+ * Again button. The score is a separate node (getScoreBox()) that
+ * GameView places at the bottom of the column. GameView calls update()
+ * whenever the game changes.
  */
 public class InfoPanel extends VBox {
+
+    private static final double NOTE_HEIGHT = 58;
 
     private final StoneShape turnStone = new StoneShape(Stone.BLACK, 18);
     private final Label turnLabel = Theme.label("", Theme.headline(36), Theme.WHITE);
     private final Label turnNumber = Theme.label("", Theme.headline(30), Theme.INK);
-    private final Label stonesLeft = Theme.label("", Theme.headline(30), Theme.INK);
-    private final Label hintLabel = Theme.label("", Theme.caption(17), Theme.INK);
-    private final Label scoreLabel = Theme.label("", Theme.headline(56), Theme.INK);
+    private final VBox notes = new VBox(4);                   // hint, messages or Play Again
+    private final Button playAgain = Theme.button("Play Again", true);
+    private final Label scoreLabel = Theme.label("", Theme.headline(72), Theme.INK);
     private final Label drawsLabel = Theme.label("", Theme.text(14), Theme.GREY);
-    private final Label blackStatus = Theme.label("", Theme.strong(14), Theme.GREY);
-    private final Label whiteStatus = Theme.label("", Theme.strong(14), Theme.GREY);
+    private final Label blackStatus = Theme.label("", Theme.strong(14), Theme.COLD);
+    private final Label whiteStatus = Theme.label("", Theme.strong(14), Theme.COLD);
+    private final VBox scoreBox;
 
-    /** Builds the panel. */
-    public InfoPanel() {
+    /** Builds the panel. onPlayAgain runs when Play Again is pressed. */
+    public InfoPanel(Runnable onPlayAgain) {
         setSpacing(14);
         setFillWidth(true);
 
@@ -49,19 +60,29 @@ public class InfoPanel extends VBox {
         plate.getStyleClass().add("plate");
         turnLabel.setWrapText(false);
 
-        HBox cells = new HBox(cell("Turn", turnNumber, false), cell("Stones to place", stonesLeft, true));
-        cells.getStyleClass().add("cells");
-        for (Node node : cells.getChildren()) {
-            HBox.setHgrow(node, Priority.ALWAYS);
-        }
+        Label turnTitle = Theme.label("TURN", Theme.strong(14), Theme.GREY);
+        HBox turnRow = new HBox(12, turnTitle, turnNumber);
+        turnRow.setAlignment(Pos.BASELINE_LEFT);
+        turnRow.getStyleClass().add("cells");
 
-        hintLabel.setMinHeight(46);
-        hintLabel.setLineSpacing(2);
+        notes.setMinHeight(NOTE_HEIGHT);
+        notes.setPrefHeight(NOTE_HEIGHT);
+        notes.setMaxHeight(NOTE_HEIGHT);
+        notes.setAlignment(Pos.CENTER_LEFT);
+        playAgain.setStyle("-fx-padding: 10 26 10 26;");    // larger than the style sheet's buttons
+        playAgain.setFont(Theme.strong(18));
+        playAgain.setOnAction(e -> onPlayAgain.run());
 
-        getChildren().addAll(plate, cells, hintLabel, createScore());
+        scoreBox = createScore();
+        getChildren().addAll(plate, turnRow, notes);
     }
 
-    /** Refreshes every label from the game and the score. */
+    /** Returns the score node, which GameView puts at the bottom of the column. */
+    public VBox getScoreBox() {
+        return scoreBox;
+    }
+
+    /** Refreshes the plate, the turn number and the score from the game. */
     public void update(GameController game, ScoreBoard score) {
         if (game.isGameOver()) {
             Player winner = game.getWinner();
@@ -71,32 +92,58 @@ public class InfoPanel extends VBox {
                 turnLabel.setText((winner.getName() + " wins!").toUpperCase());
                 showTurnStone(winner.getColor());
             }
-            stonesLeft.setText("0");
         } else {
             Player current = game.getCurrentPlayer();
             turnLabel.setText((current.getName() + "'s turn").toUpperCase());
-            stonesLeft.setText(String.valueOf(game.getStonesLeft()));
             showTurnStone(current.getColor());
         }
         turnNumber.setText(String.valueOf(game.getTurnNumber()));
 
         scoreLabel.setText(score.getBlackWins() + " : " + score.getWhiteWins());
         drawsLabel.setText("(draws: " + score.getDraws() + ")");
-        showStatus(blackStatus, game, game.getBlack());
-        showStatus(whiteStatus, game, game.getWhite());
+        blackStatus.setText(game.getBlack().isFrozen() ? "FROZEN" : "");
+        whiteStatus.setText(game.getWhite().isFrozen() ? "FROZEN" : "");
     }
 
-    /** Sets the hint text under the cells. */
+    /** Shows what to click while an item is being aimed. An empty text clears the note area. */
     public void setHint(String text) {
-        hintLabel.setText(text);
+        notes.getChildren().clear();
+        if (!text.isEmpty()) {
+            notes.getChildren().add(Theme.label(text, Theme.caption(18), Theme.INK));
+        }
     }
 
-    /** Creates one fixed cell: a small heading over a large number. */
-    private VBox cell(String heading, Label value, boolean divider) {
-        Label title = Theme.label(heading.toUpperCase(), Theme.strong(12), Theme.GREY);
-        VBox cell = new VBox(0, title, value);
-        cell.getStyleClass().add(divider ? "cell-divider" : "cell");
-        return cell;
+    /**
+     * Shows a short message that fades away after a few seconds. item is drawn
+     * as an icon in front of the text (null for no icon). At most two
+     * messages are shown; the oldest goes first.
+     */
+    public void showMessage(Item item, String text) {
+        notes.getChildren().removeIf(node -> !(node instanceof HBox));   // a message replaces a hint
+        if (notes.getChildren().size() >= 2) {
+            notes.getChildren().remove(0);
+        }
+        HBox message = new HBox(8);
+        if (item != null) {
+            message.getChildren().add(Theme.icon(item.getIcon(), 20, item.getColor()));
+        }
+        message.getChildren().add(Theme.label(text, Theme.strong(17), Theme.INK));
+        message.setAlignment(Pos.CENTER_LEFT);
+        notes.getChildren().add(message);
+
+        message.setOpacity(0);
+        Timeline life = new Timeline(
+                new KeyFrame(Duration.millis(180), new KeyValue(message.opacityProperty(), 1)),
+                new KeyFrame(Duration.millis(2800), new KeyValue(message.opacityProperty(), 1)),
+                new KeyFrame(Duration.millis(3200), new KeyValue(message.opacityProperty(), 0)));
+        life.setOnFinished(e -> notes.getChildren().remove(message));
+        life.play();
+    }
+
+    /** Shows the Play Again button in the note area, used when the round is over. */
+    public void showPlayAgain() {
+        notes.getChildren().setAll(playAgain);
+        playAgain.requestFocus();
     }
 
     /** Creates the score: Black on the left, the wins in the middle, White on the right. */
@@ -107,7 +154,7 @@ public class InfoPanel extends VBox {
 
         VBox black = side(Stone.BLACK, "Black", blackStatus, Pos.CENTER_LEFT);
         VBox white = side(Stone.WHITE, "White", whiteStatus, Pos.CENTER_RIGHT);
-        VBox middle = new VBox(-4, scoreLabel, drawsLabel);
+        VBox middle = new VBox(-6, scoreLabel, drawsLabel);
         middle.setAlignment(Pos.CENTER);
         Region left = new Region();
         Region right = new Region();
@@ -115,30 +162,18 @@ public class InfoPanel extends VBox {
         HBox.setHgrow(right, Priority.ALWAYS);
         HBox row = new HBox(black, left, middle, right, white);
         row.setAlignment(Pos.CENTER);
-        return new VBox(8, heading, row);
+        return new VBox(4, heading, row);
     }
 
-    /** Creates one player's side of the score: stone, name and status. */
+    /** Creates one player's side of the score: stone, name and the FROZEN mark. */
     private VBox side(Stone color, String name, Label status, Pos alignment) {
-        HBox title = new HBox(8, new StoneShape(color, 9), Theme.label(name, Theme.strong(17), Theme.INK));
+        HBox title = new HBox(8, new StoneShape(color, 9), Theme.label(name, Theme.strong(18), Theme.INK));
         title.setAlignment(alignment);
         status.setWrapText(false);
         VBox side = new VBox(2, title, status);
         side.setAlignment(alignment);
-        side.setMinWidth(104);
+        side.setMinWidth(96);
         return side;
-    }
-
-    /** Shows a player's item count and, in blue, FROZEN when they will skip a turn. */
-    private void showStatus(Label status, GameController game, Player player) {
-        String text = game.isItemsEnabled() ? player.getItems().size() + " item(s)" : "";
-        if (player.isFrozen()) {
-            text = text.isEmpty() ? "FROZEN" : text + "   FROZEN";
-            status.setTextFill(Color.web(Theme.COLD));
-        } else {
-            status.setTextFill(Color.web(Theme.GREY));
-        }
-        status.setText(text);
     }
 
     /** Shows the plate's stone in the given colour. It fades in when the colour changes. */

@@ -17,7 +17,8 @@ import java.util.List;
  * The game record printed beside the board, like the move list under a
  * newspaper game diagram: move number, stone colour and point, for
  * example "23 ● H8". A move whose stone was later removed by an item is
- * struck through in red. The list shows as many of the newest moves as
+ * struck through in red; a stone that changed colour (Swap) gets its new
+ * colour and a red outline. The list shows as many of the newest moves as
  * fit in its height, four to a row. BoardView adds the moves.
  */
 public class MoveRecord extends Pane {
@@ -26,6 +27,7 @@ public class MoveRecord extends Pane {
     private static final double ROW_HEIGHT = 28;
 
     private final List<StackPane> entries = new ArrayList<>();
+    private final List<StoneShape> stones = new ArrayList<>();   // the small stone of each entry
 
     /** Creates an empty record. */
     public MoveRecord() {
@@ -35,6 +37,7 @@ public class MoveRecord extends Pane {
     /** Removes every move, used when a new round starts. */
     public void clear() {
         entries.clear();
+        stones.clear();
         getChildren().clear();
     }
 
@@ -51,6 +54,7 @@ public class MoveRecord extends Pane {
         StackPane entry = new StackPane(row);
         entry.setAlignment(Pos.CENTER_LEFT);
         entries.add(entry);
+        stones.add(stone);
         getChildren().add(entry);
         requestLayout();
     }
@@ -68,6 +72,17 @@ public class MoveRecord extends Pane {
         line.setStrokeWidth(2.5);
         line.setTranslateX(4);
         entry.getChildren().add(line);
+    }
+
+    /** Shows that move number (counting from 1) changed colour: new colour, red outline. */
+    public void mark(int number, Stone newColor) {
+        if (number < 1 || number > stones.size()) {
+            return;
+        }
+        StoneShape stone = stones.get(number - 1);
+        stone.setColor(newColor);
+        stone.setStroke(Color.web(Theme.RED));
+        stone.setStrokeWidth(2.5);
     }
 
     /** Places the newest moves in rows of four and hides older ones that do not fit. */

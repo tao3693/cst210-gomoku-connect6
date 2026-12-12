@@ -55,9 +55,9 @@ public class BombItem extends Item {
                 + " L12 22.5 L10.2 16.4 L4.6 19.4 L7.6 13.8 L1.5 12 L7.6 10.2 L4.6 4.6 L10.2 7.6 Z";
     }
 
-    /** Spot red. */
+    /** Ink black. */
     @Override
     public String getColor() {
-        return "#D4231B";
+        return "#141414";
     }
 }

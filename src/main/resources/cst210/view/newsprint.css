@@ -11,6 +11,11 @@
     -fx-accent: #D4231B;
 }
 
+/* Grey (not coloured) font smoothing keeps large type clean on a projector. */
+.text {
+    -fx-font-smoothing-type: gray;
+}
+
 /* Buttons: outlined in ink, filled with ink on hover. */
 .news-button {
     -fx-background-color: transparent;
@@ -34,15 +39,18 @@
     -fx-translate-y: 1;
 }
 
-/* The main button of a screen is solid ink and turns red on hover. */
+/* The main button of a screen is spot red ("act here") and turns ink on hover. */
 .news-button.main {
-    -fx-background-color: #141414;
-    -fx-text-fill: #E8E8E4;
-}
-.news-button.main:hover,
-.news-button.main:focused {
     -fx-background-color: #D4231B;
     -fx-border-color: #D4231B;
+    -fx-text-fill: #FBFBF9;
+}
+.news-button.main:hover {
+    -fx-background-color: #141414;
+    -fx-border-color: #141414;
+}
+.news-button.main:focused {
+    -fx-border-color: #141414;
 }
 
 /* A red outline for the cancel button while an item is being aimed. */
@@ -73,18 +81,24 @@
     -fx-padding: 14 20 14 18;
 }
 
-/* Fixed cells with a rule above and below. */
+/* A fixed cell with a rule above and below (the turn number). */
 .cells {
     -fx-border-color: #141414 transparent #141414 transparent;
     -fx-border-width: 2 0 2 0;
+    -fx-padding: 4 0 6 0;
 }
-.cell {
-    -fx-padding: 6 0 8 0;
-}
-.cell-divider {
+
+/* The rule between the board and the column beside it. */
+.column-rule {
     -fx-border-color: transparent transparent transparent #141414;
-    -fx-border-width: 0 0 0 1;
-    -fx-padding: 6 0 8 16;
+    -fx-border-width: 0 0 0 1.5;
+    -fx-padding: 0 0 0 28;
+}
+
+/* The heavy frame around the board on the menu. */
+.diagram-frame {
+    -fx-border-color: #141414;
+    -fx-border-width: 3;
 }
 
 /* A section heading with a rule under it. */
@@ -123,24 +137,6 @@
     -fx-border-color: #8C8C87;
     -fx-border-style: segments(6, 5);
     -fx-border-width: 2;
-}
-
-/* Short messages that appear under the masthead. */
-.toast {
-    -fx-background-color: #141414;
-    -fx-padding: 8 18 8 14;
-}
-
-/* Result window. */
-.overlay {
-    -fx-background-color: rgba(232, 232, 228, 0.82);
-}
-.result-card {
-    -fx-background-color: #E8E8E4;
-    -fx-border-color: #141414;
-    -fx-border-width: 4;
-    -fx-padding: 26 34 28 34;
-    -fx-effect: dropshadow(gaussian, rgba(20, 20, 20, 0.28), 24, 0, 0, 10);
 }
 
 /* Item Mode check box: a square ink box with a red tick. */

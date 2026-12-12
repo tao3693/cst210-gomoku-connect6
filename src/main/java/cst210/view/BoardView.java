@@ -220,6 +220,7 @@ public class BoardView extends Pane {
     private void changeStone(int row, int col, Stone newColor) {
         StoneShape stone = stones[row][col];
         Text number = numbers[row][col];
+        record.mark(moveOf[row][col], newColor);
         fade(number, 1, 0, 150, false);
         FadeTransition out = new FadeTransition(Duration.millis(150), stone);
         out.setFromValue(1);

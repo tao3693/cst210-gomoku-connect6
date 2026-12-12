@@ -13,7 +13,7 @@ public class UndoItem extends Item {
 
     /** Creates an Undo item. */
     public UndoItem() {
-        super("Undo", "Take back all stones your opponent placed in their last turn.");
+        super("Undo", "Take back the stone your opponent placed in their last turn.");
     }
 
     /**

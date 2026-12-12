@@ -24,7 +24,7 @@ public class Main extends Application {
     @Override
     public void start(Stage primaryStage) {
         stage = primaryStage;
-        stage.setTitle("Gomoku & Connect6 - CST210 Group 13");
+        stage.setTitle("Gomoku - CST210 Group 13");
         stage.setMinWidth(WIDTH);
         stage.setMinHeight(HEIGHT);
         showMenu();

@@ -1,10 +1,9 @@
-# Gomoku & Connect6 (JavaFX)
+# Gomoku (JavaFX)
 
 CST210 Object-Oriented Programming Java - Group 13 assignment.
 
-A two-player board game on one computer with two rule sets (Gomoku and
-Connect6) and an optional **Item Mode** that adds four power-ups: Bomb, Undo,
-Freeze and Swap.
+A two-player Gomoku (Five in a Row) game on one computer, with an optional
+**Item Mode** that adds four power-ups: Bomb, Undo, Freeze and Swap.
 
 ## Requirements
 
@@ -28,13 +27,8 @@ folder. Right-click the project > Run As > Maven build... > Goals: `javafx:run`.
 
 ## How to play
 
-| | Gomoku | Connect6 |
-|---|---|---|
-| Board | 15 x 15 | 19 x 19 |
-| Stones per turn | 1 | Black's first turn 1, then 2 |
-| Win | 5 or more in a row | 6 or more in a row |
-
-- Choose a mode on the menu, tick **Item Mode** if you want items, and press **Start Game**.
+- 15 x 15 board, 1 stone per turn, 5 or more in a row wins.
+- On the menu, tick **Item Mode** if you want items, and press **Start Game**.
 - Black moves first. Click an empty point to place a stone. A faded stone shows
   where it will go, and a red dot marks the newest stone.
 - A line can go across, down or diagonally. If the board fills up and nobody has
@@ -49,7 +43,7 @@ After every 2 turns you play, you receive a random item. Your bag holds at most 
 | Item | Effect | How to use |
 |---|---|---|
 | Bomb | Remove one opponent stone | Click the item, then an opponent stone |
-| Undo | Take back the stones the opponent placed last turn | Click the item |
+| Undo | Take back the stone the opponent placed last turn | Click the item |
 | Freeze | The opponent skips their next turn | Click the item |
 | Swap | Swap one of your stones with an opponent stone | Click the item, then your stone, then an opponent stone |
 
@@ -67,7 +61,7 @@ After every 2 turns you play, you receive a random item. Your bag holds at most 
 src/main/java/cst210/
   app/    Main                                  starts the program, switches screens
   model/  Stone, Position, Board, Player, ScoreBoard
-  mode/   GameMode (abstract), GomokuMode, Connect6Mode
+  mode/   GameMode (abstract), GomokuMode
   item/   Item (abstract), BombItem, UndoItem, FreezeItem, SwapItem, ItemFactory
   logic/  GameController, WinChecker, TurnRecord, GameListener (interface)
   view/   MenuView, RulesView, GameView, BoardView, EffectLayer, InfoPanel,

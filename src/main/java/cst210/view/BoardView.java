@@ -29,7 +29,7 @@ public class BoardView extends Pane {
 
     public static final double PIXELS = 720;            // width and height of the board image
 
-    private final int size;                              // 15 or 19 lines
+    private final int size;                              // lines per side (15)
     private final double cell;                           // distance between two lines
     private final BoardListener listener;
     private final StoneShape[][] stones;                 // stones on screen, null = empty

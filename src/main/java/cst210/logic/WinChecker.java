@@ -43,7 +43,7 @@ public class WinChecker {
         }
         for (int[] dir : DIRECTIONS) {
             List<Position> line = collectLine(board, pos, dir[0], dir[1], color);
-            if (line.size() >= winLength) { // 5 or more for Gomoku, 6 or more for Connect6
+            if (line.size() >= winLength) { // 5 or more in a row
                 return line;
             }
         }

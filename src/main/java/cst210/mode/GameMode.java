@@ -1,12 +1,12 @@
 package cst210.mode;
 
 /**
- * The rules that differ between Gomoku and Connect6.
+ * The rules of a game mode: name, board size, winning length and how many
+ * stones a player places in a turn.
  *
- * The fields every mode has (name, board size, winning length) are stored
- * here once. The rule that really differs, how many stones a player places
- * in a turn, is an abstract method that each subclass overrides.
- * GameController only uses the GameMode type, so it works with either mode.
+ * The common values are stored here once; the per-mode rules are abstract
+ * methods that each subclass overrides. GameController only uses the
+ * GameMode type, so a new mode only needs a new subclass.
  */
 public abstract class GameMode {
 
@@ -30,7 +30,7 @@ public abstract class GameMode {
     /** Returns a one-line summary of the rules, shown on the menu and in the side panel. */
     public abstract String getDescription();
 
-    /** Returns the name of the mode, "Gomoku" or "Connect6". */
+    /** Returns the name of the mode, such as "Gomoku". */
     public String getName() {
         return name;
     }

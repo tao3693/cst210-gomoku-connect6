@@ -4,11 +4,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- CST210 Group 13: Gomoku + Connect6 (JavaFX) -->
+    <!-- CST210 Group 13: Gomoku (JavaFX) -->
     <groupId>cst210</groupId>
-    <artifactId>gomoku-connect6</artifactId>
+    <artifactId>gomoku</artifactId>
     <version>1.0</version>
-    <name>Gomoku and Connect6</name>
+    <name>Gomoku</name>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

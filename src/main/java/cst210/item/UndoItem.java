@@ -5,8 +5,7 @@ import cst210.logic.TurnRecord;
 import cst210.model.Position;
 
 /**
- * Undo: takes back every stone the opponent placed in their last turn
- * (one stone in Gomoku, up to two in Connect6).
+ * Undo: takes back the stone the opponent placed in their last turn.
  * It cannot be used if the opponent placed nothing last turn, for example
  * because they were frozen.
  */

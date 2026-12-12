@@ -43,11 +43,6 @@ public class RulesView extends BorderPane {
                         + "- Black moves first\n"
                         + "- Each turn you place 1 stone\n"
                         + "- 5 or more in a row wins"),
-                section("Connect6 (Six in a Row)",
-                        "- 19 x 19 board\n"
-                        + "- Black's first turn: 1 stone only\n"
-                        + "- After that, each turn you place 2 stones\n"
-                        + "- 6 or more in a row wins"),
                 section("Controls",
                         "- Left-click an empty point to place a stone. A faded stone shows where it will go.\n"
                         + "- The red dot marks the newest stone.\n"

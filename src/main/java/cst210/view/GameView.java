@@ -246,7 +246,13 @@ public class GameView extends StackPane implements GameListener, BoardListener {
         }
         refresh();
 
-        Timeline pause = new Timeline(new KeyFrame(Duration.millis(1100), e -> showResult(winner)));
+        // Only show the result if Restart was not pressed during the pause.
+        GameController finished = controller;
+        Timeline pause = new Timeline(new KeyFrame(Duration.millis(1100), e -> {
+            if (controller == finished) {
+                showResult(winner);
+            }
+        }));
         pause.play();
     }
 
